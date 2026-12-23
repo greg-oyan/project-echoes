@@ -40,6 +40,10 @@ jobs:
         run: uv run echoes validate-config
       - name: Validate source governance
         run: uv run echoes validate-sources
+      - name: Build package
+        run: uv build
+      - name: Audit core production dependencies
+        run: uv --preview-features audit-command audit --locked --no-dev --no-group models
 
   model-runtime:
     runs-on: ubuntu-latest
