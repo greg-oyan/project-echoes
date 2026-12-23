@@ -1,5 +1,7 @@
 # Project Echoes
 
+Project contributor [Greg Oyan](https://greg-oyan.github.io/) · [Citation](CITATION.cff)
+
 Project Echoes is a reproducible computational biblical-studies research repository for token-level analysis of the Hebrew and Aramaic Old Testament and Greek New Testament. It is designed to recover established relationships as validation and generate traceable lexical, semantic, grammatical, structural, narrative, and intertextual candidates for disciplined human review.
 
 The verified `final-discovery-v1` handoff snapshot, **2026-09-24 at 16:25 UTC**, confirms all 11 computational stages and passing all-stage validation: 5,962,874 evidence rows, 1,748,143 candidate pairs, 1,960 statistically eligible Tier A candidates, and 100 exploratory Tier B candidates. Finalization receipts and the selected private review bundle are authenticated; a separate B2 inventory and critical-proof recheck passed. Eligibility does not establish a discovery, and human review remains incomplete. The full 92.5-GB artifact package remains in private B2; the verified local handoff is approximately 23.9 MB. The provider independently confirmed the instance stopped at that September 24 snapshot.
