@@ -8,10 +8,12 @@ service is needed. The bundled **SAMPLE DATA** is not a production result.
 From the repository root:
 
 ~~~sh
-python3 -m http.server 4173 --bind 127.0.0.1 --directory app/review_console
+python3 -m http.server 4173 --bind 127.0.0.1 --directory app
 ~~~
 
-Open [localhost:4173](http://127.0.0.1:4173/). Use the local server rather than
+Open [the review console](http://127.0.0.1:4173/review_console/). The top
+navigation opens the [public explorer](../public_explorer/README.md).
+Use the local server rather than
 opening the HTML as a file so the browser can load the bundled JSON. Everything
 needed at runtime is included and works on loopback without internet access.
 An already-open page can still import a batch, review, and export if the

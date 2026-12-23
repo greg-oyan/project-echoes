@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore reference-only known links between Bible passages.">
+  <title>Public explorer · Project Echoes</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <p class="wordmark"><span class="brand-mark" aria-hidden="true">≋</span> Project Echoes</p>
+      <nav aria-label="Project tools">
+        <a href="../review_console/index.html">Review console</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap" id="main" tabindex="-1">
+    <header class="intro">
+      <p class="eyebrow">Reference-only benchmark</p>
+      <h1>Public explorer</h1>
+      <p>Choose a passage to see its known links in the UBS benchmark. A link is a reference pair, not a judgment about what one author intended.</p>
+    </header>
+
+    <p id="offline" class="notice" role="status" hidden>Offline. Loaded links, search, and exports still work on this device.</p>
+    <p id="loading" class="notice" role="status">Loading published links…</p>
+    <div id="load-error" class="notice error" hidden>
+      <p role="alert">Could not load published links. If the local server is running, try again.</p>
+      <button id="retry" type="button">Retry loading links</button>
+    </div>
+
+    <div class="layout">
+      <div class="browse">
+        <section class="card" aria-labelledby="passage-heading">
+          <h2 id="passage-heading">Choose a passage</h2>
+          <div class="filters">
+            <div>
+              <label for="search">Search published passages</label>
+              <input id="search" type="search" autocomplete="off" disabled>
+            </div>
+            <div>
+              <label for="passage">Published passage</label>
+              <select id="passage" disabled><option value="">Loading passages…</option></select>
+            </div>
+          </div>
+        </section>
+        <section id="results" class="card" aria-labelledby="links-heading" hidden>
+          <div class="results-header">
+            <h2 id="links-heading">Links</h2>
+            <div class="actions">
+              <button type="button" id="export-json" disabled>Export JSON</button>
+              <button type="button" id="export-csv" disabled>Export CSV</button>
+            </div>
+          </div>
+          <p id="result-status" class="hint" role="status"></p>
+          <ul id="link-list" class="link-list"></ul>
+        </section>
+      </div>
+      <aside class="notes" aria-label="Data governance and source">
+        <section class="card governance" aria-labelledby="governance-heading">
+          <p class="eyebrow">Publication status</p>
+          <h2 id="governance-heading">Candidate links</h2>
+          <p>Candidate links are held as proposed / pending Greg's approval and are not published by default.</p>
+          <div id="preview-controls" hidden>
+            <label class="check" for="preview">
+              <input type="checkbox" id="preview" aria-describedby="preview-help" disabled>
+              Preview proposed candidates locally
+            </label>
+            <p id="preview-help" class="hint">Sample placeholders only, not research results. Available on loopback.</p>
+            <p id="preview-status" class="hint" role="status"></p>
+            <p id="preview-error" class="hint error" role="alert" hidden>Could not load the local preview. Turn preview off and on to try again.</p>
+          </div>
+        </section>
+        <section id="attribution" class="card" aria-labelledby="attribution-heading" hidden>
+          <p class="eyebrow">Data source</p>
+          <h2 id="attribution-heading">Attribution</h2>
+          <p id="credit"></p>
+          <p id="modification"></p>
+          <p class="source-links"><a id="pinned-source">Pinned UBS source</a><a id="license">CC BY-SA 4.0</a></p>
+        </section>
+      </aside>
+    </div>
+    <noscript><p class="notice error">JavaScript is required to load and explore passage links.</p></noscript>
+  </main>
+  <footer class="wrap">Reference pairs only · No scripture text or private corpus data</footer>
+</body>
+</html>

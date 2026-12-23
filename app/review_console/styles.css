@@ -42,6 +42,8 @@ a { color: var(--accent); }
 .wordmark { display: flex; gap: .6rem; align-items: center; font-weight: 750; }
 .brand-mark { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: .55rem; background: var(--accent); color: white; font-size: 1.5rem; line-height: 1; }
 .local-tag { color: var(--muted); font-size: .88rem; }
+.masthead nav { display: flex; align-items: center; gap: .35rem .85rem; flex-wrap: wrap; }
+.masthead nav a { font-weight: 650; }
 .intro { padding-block: clamp(1.6rem, 4vw, 3.2rem) 1.2rem; }
 .intro h1 { font-size: clamp(2rem, 6vw, 3.8rem); letter-spacing: -.05em; line-height: 1.08; }
 .intro > p:last-child { max-width: 58ch; margin-top: .6rem; color: var(--muted); }
