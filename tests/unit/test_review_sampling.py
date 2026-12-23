@@ -32,7 +32,13 @@ def _write(path: Path, rows: list[Row]) -> Path:
         with path.open("w", newline="", encoding="utf-8") as stream:
             writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
             writer.writeheader()
-            writer.writerows(rows)
+            writer.writerows(
+                {
+                    key: json.dumps(value) if isinstance(value, list) else value
+                    for key, value in row.items()
+                }
+                for row in rows
+            )
     else:
         content = "\n".join(map(json.dumps, rows)) if path.suffix == ".jsonl" else json.dumps(rows)
         path.write_text(content, encoding="utf-8")
@@ -87,12 +93,38 @@ def test_draws_100_of_1960_and_shuffles_controls(
             assert reveal["score"] == population[i]["ensemble_score"]
             assert reveal["rank"] == i + 1
             assert item["source"]["text"] == "Synthetic test text"
+            assert item["evidence"]["features"] == []
+            assert reveal["detector_families"] == ["lexical"]
         else:
             assert reveal["score"] is reveal["rank"] is None
             assert not item["source"]["text"]
             assert frozenset((item["source"]["reference"], item["target"]["reference"])) not in (
                 excluded
             )
+
+
+@pytest.mark.parametrize(("lemmas", "expected"), [("[]", []), ("[invalid]", ["[invalid]"])])
+def test_sample_parses_json_array_cells_in_csv(
+    tmp_path: Path, population: list[Row], lemmas: str, expected: list[str]
+) -> None:
+    for row in population:
+        row.update(
+            shared_lemmas=lemmas,
+            shared_features='  ["a", "b"]  ',
+            families='["lexical", "syntactic"]',
+            evidence_notes="Local evidence note",
+        )
+    batch = sample_review_batch(_write(tmp_path / "tier-a.csv", population))
+    items = batch["items"]
+    assert isinstance(items, list)
+    for item in items:
+        if item["reveal"]["type"] == "tier_a_candidate":
+            assert item["evidence"] == {
+                "shared_lemmas": expected,
+                "features": ["a", "b"],
+                "notes": "Local evidence note",
+            }
+            assert item["reveal"]["detector_families"] == ["lexical", "syntactic"]
 
 
 def test_empty_and_invalid_ledgers_fail_closed(tmp_path: Path, population: list[Row]) -> None:

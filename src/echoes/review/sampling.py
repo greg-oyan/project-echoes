@@ -70,7 +70,15 @@ def _optional(row: dict[str, object], key: str) -> str:
 
 def _strings(value: object) -> list[str]:
     if isinstance(value, str) and value.strip():
-        return [value]
+        text = value.strip()
+        if text.startswith("[") and text.endswith("]"):
+            try:
+                decoded = json.loads(text)
+            except json.JSONDecodeError:
+                return [value]
+            value = decoded
+        else:
+            return [value]
     if isinstance(value, list):
         return [item for item in value if isinstance(item, str) and item.strip()]
     return []
@@ -90,12 +98,13 @@ def _item(
     score: float | None = None,
 ) -> dict[str, object]:
     fields = row if row is not None else {}
+    detector_families = _strings(fields.get("families"))
     return {
         "source": {"reference": a, "text": _optional(fields, "passage_a_original_text")},
         "target": {"reference": b, "text": _optional(fields, "passage_b_original_text")},
         "evidence": {
             "shared_lemmas": _strings(fields.get("shared_lemmas")),
-            "features": _strings(fields.get("shared_features")) or _strings(fields.get("families")),
+            "features": _strings(fields.get("shared_features")),
             "notes": _optional(fields, "evidence_notes"),
         },
         "reveal": {
@@ -103,6 +112,7 @@ def _item(
             "rank": rank,
             "score": score,
             "record_id": _optional(fields, "candidate_pair_id") or _optional(fields, "control_id"),
+            **({"detector_families": detector_families} if detector_families else {}),
         },
     }
 
