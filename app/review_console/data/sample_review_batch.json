@@ -1,0 +1,715 @@
+{
+  "schema_version": "echoes-review-batch-v1",
+  "is_sample": true,
+  "banner": "SAMPLE DATA — real UBS reference controls mixed with generated reference pairs and Tier A placeholders. No production candidates, production scores, or scripture text.",
+  "seed": 20260923,
+  "tier_a_population_size": null,
+  "attribution": "UBS Parallel Passage Database, copyright 2023 United Bible Societies (ubsicap/ubs-open-license commit 3a6edd8212df2e1189037ad39687726990c80d56). Adapted by Project Echoes: bounded reference-only subset; text and word matches omitted, reference pairs remapped to review items and shuffled. The UBS reference adaptation is licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).",
+  "items": [
+    {
+      "id": "item-001",
+      "source": {
+        "reference": "GEN 2:24",
+        "text": ""
+      },
+      "target": {
+        "reference": "MAT 19:5",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "known_control",
+        "rank": null,
+        "score": null,
+        "record_id": "PC_91b779959bda33f010d44b22c6ee21736dd3292741670bce2ed9c4f27c0e9df5"
+      }
+    },
+    {
+      "id": "item-002",
+      "source": {
+        "reference": "MAT 26:27-28",
+        "text": ""
+      },
+      "target": {
+        "reference": "LUK 22:20",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "known_control",
+        "rank": null,
+        "score": null,
+        "record_id": "PC_a76db03478fd8d4f2a3b8a0643f7c4f44e1bbc0fb8394bbeef595b9643a71529"
+      }
+    },
+    {
+      "id": "item-003",
+      "source": {
+        "reference": "GEN 2:24",
+        "text": ""
+      },
+      "target": {
+        "reference": "LUK 3:3",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "random_pair",
+        "rank": null,
+        "score": null,
+        "record_id": ""
+      }
+    },
+    {
+      "id": "item-004",
+      "source": {
+        "reference": "MAT 19:4",
+        "text": ""
+      },
+      "target": {
+        "reference": "MRK 10:6",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "known_control",
+        "rank": null,
+        "score": null,
+        "record_id": "PC_4e194439225b6e67f528c1b5e67ee72914bb1ca95f3a27960dc28e94b4e95226"
+      }
+    },
+    {
+      "id": "item-005",
+      "source": {
+        "reference": "GEN 15:6",
+        "text": ""
+      },
+      "target": {
+        "reference": "GAL 3:6",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "known_control",
+        "rank": null,
+        "score": null,
+        "record_id": "PC_29c9aec13abe706f5ec220e7f7bf755d35abb0c88fd4e678d3b76ad5f23f9a4f"
+      }
+    },
+    {
+      "id": "item-006",
+      "source": {
+        "reference": "GEN 1:27",
+        "text": ""
+      },
+      "target": {
+        "reference": "MAT 19:4",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "known_control",
+        "rank": null,
+        "score": null,
+        "record_id": "PC_71a6286e06960afd2549afa03aa0b24325549bd29d282ae07348c5cd4aefd4a6"
+      }
+    },
+    {
+      "id": "item-007",
+      "source": {
+        "reference": "MAT 26:27-28",
+        "text": ""
+      },
+      "target": {
+        "reference": "1CO 11:25",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "known_control",
+        "rank": null,
+        "score": null,
+        "record_id": "PC_1f30d576905e7f48016edc78d94fc7a2d47ade72b6d3657010fd04aae4474c50"
+      }
+    },
+    {
+      "id": "item-008",
+      "source": {
+        "reference": "GEN 2:24",
+        "text": ""
+      },
+      "target": {
+        "reference": "MRK 10:7-8",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "known_control",
+        "rank": null,
+        "score": null,
+        "record_id": "PC_f62414b9dd779693b523040b1ebc02a6bdf73c1b5943bf2fe9a708ae17c13419"
+      }
+    },
+    {
+      "id": "item-009",
+      "source": {
+        "reference": "MAT 3:4",
+        "text": ""
+      },
+      "target": {
+        "reference": "MRK 1:6",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "known_control",
+        "rank": null,
+        "score": null,
+        "record_id": "PC_0a1770a18f9079120449dd3534fe49d15e0f510f91ffb322e59512d1b23fbdf3"
+      }
+    },
+    {
+      "id": "item-010",
+      "source": {
+        "reference": "2KI 14:6",
+        "text": ""
+      },
+      "target": {
+        "reference": "GAL 3:6",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "tier_a_candidate",
+        "rank": 3,
+        "score": null,
+        "record_id": ""
+      }
+    },
+    {
+      "id": "item-011",
+      "source": {
+        "reference": "GEN 2:24",
+        "text": ""
+      },
+      "target": {
+        "reference": "EPH 5:31",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "known_control",
+        "rank": null,
+        "score": null,
+        "record_id": "PC_a9a92331a0a33357dea1e4adf28863f2a3a3e612a48eb77a87a6bec7267c82e5"
+      }
+    },
+    {
+      "id": "item-012",
+      "source": {
+        "reference": "MAT 26:26",
+        "text": ""
+      },
+      "target": {
+        "reference": "1CO 11:23-24",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "known_control",
+        "rank": null,
+        "score": null,
+        "record_id": "PC_2db98cc20efb6ac8e6b25d2166fc1aaa9d6b70b6bdea7973146f6df1b29cd140"
+      }
+    },
+    {
+      "id": "item-013",
+      "source": {
+        "reference": "MAT 26:27-28",
+        "text": ""
+      },
+      "target": {
+        "reference": "MRK 14:23-24",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "known_control",
+        "rank": null,
+        "score": null,
+        "record_id": "PC_8aaceaf22b05196fca5f4d406162c8a2ee023ddc7ad65ae4e1600a8b754484c5"
+      }
+    },
+    {
+      "id": "item-014",
+      "source": {
+        "reference": "EPH 5:31",
+        "text": ""
+      },
+      "target": {
+        "reference": "LUK 3:3",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "tier_a_candidate",
+        "rank": 1,
+        "score": null,
+        "record_id": ""
+      }
+    },
+    {
+      "id": "item-015",
+      "source": {
+        "reference": "GEN 2:24",
+        "text": ""
+      },
+      "target": {
+        "reference": "1CO 6:16",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "known_control",
+        "rank": null,
+        "score": null,
+        "record_id": "PC_1137ba42003df18e3107d53fa42c9fc793711723886282062b318504deda716f"
+      }
+    },
+    {
+      "id": "item-016",
+      "source": {
+        "reference": "GEN 15:6",
+        "text": ""
+      },
+      "target": {
+        "reference": "ROM 4:3",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "known_control",
+        "rank": null,
+        "score": null,
+        "record_id": "PC_9b1b06afe188acbe35ddbdf685eef86ac7b81a3aa6eba876d63e9f677052fc6e"
+      }
+    },
+    {
+      "id": "item-017",
+      "source": {
+        "reference": "1SA 31:1",
+        "text": ""
+      },
+      "target": {
+        "reference": "1CH 10:1",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "known_control",
+        "rank": null,
+        "score": null,
+        "record_id": "PC_c3cf4fdf00a7013e3d08187ee2b3711d002555bf2ce5af96875c43a55e4a0d27"
+      }
+    },
+    {
+      "id": "item-018",
+      "source": {
+        "reference": "DEU 24:16",
+        "text": ""
+      },
+      "target": {
+        "reference": "2KI 14:6",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "known_control",
+        "rank": null,
+        "score": null,
+        "record_id": "PC_8dd201ddadf0cf4147c8daaf7b5481deca4f3b7ffe7d9545a156ddff39ec8749"
+      }
+    },
+    {
+      "id": "item-019",
+      "source": {
+        "reference": "GEN 15:6",
+        "text": ""
+      },
+      "target": {
+        "reference": "JAS 2:23",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "known_control",
+        "rank": null,
+        "score": null,
+        "record_id": "PC_b8426d1dde5724308e72baccca60eb64610dae4536f6a6336593dceb755a852b"
+      }
+    },
+    {
+      "id": "item-020",
+      "source": {
+        "reference": "MAT 3:1-2",
+        "text": ""
+      },
+      "target": {
+        "reference": "MRK 1:4",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "known_control",
+        "rank": null,
+        "score": null,
+        "record_id": "PC_1c90614dd7fad6ab0971e81c3622743be52b92764f8e8ed74fbd7306766430a4"
+      }
+    },
+    {
+      "id": "item-021",
+      "source": {
+        "reference": "1SA 31:3",
+        "text": ""
+      },
+      "target": {
+        "reference": "1CH 10:3",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "known_control",
+        "rank": null,
+        "score": null,
+        "record_id": "PC_a96e290cb4818c087fdc0ae5d49d9a060f47417cb4911afdb5db7f9329b095d8"
+      }
+    },
+    {
+      "id": "item-022",
+      "source": {
+        "reference": "GEN 5:2",
+        "text": ""
+      },
+      "target": {
+        "reference": "MRK 10:6",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "known_control",
+        "rank": null,
+        "score": null,
+        "record_id": "PC_fc4f1ec95388fe7ec3f45a71355d6743321f3b99f93451824d96162c8858275a"
+      }
+    },
+    {
+      "id": "item-023",
+      "source": {
+        "reference": "1SA 31:2",
+        "text": ""
+      },
+      "target": {
+        "reference": "GEN 1:27",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "random_pair",
+        "rank": null,
+        "score": null,
+        "record_id": ""
+      }
+    },
+    {
+      "id": "item-024",
+      "source": {
+        "reference": "MAT 3:1-2",
+        "text": ""
+      },
+      "target": {
+        "reference": "LUK 3:3",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "known_control",
+        "rank": null,
+        "score": null,
+        "record_id": "PC_71619935a0f41319aff82c4006c9f7f0b14eafbdddd68cae59c959add3631557"
+      }
+    },
+    {
+      "id": "item-025",
+      "source": {
+        "reference": "GAL 3:6",
+        "text": ""
+      },
+      "target": {
+        "reference": "MAT 3:1-2",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "tier_a_candidate",
+        "rank": 4,
+        "score": null,
+        "record_id": ""
+      }
+    },
+    {
+      "id": "item-026",
+      "source": {
+        "reference": "1SA 2:8",
+        "text": ""
+      },
+      "target": {
+        "reference": "PSA 113:7-8",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "known_control",
+        "rank": null,
+        "score": null,
+        "record_id": "PC_d58efda1f268144d5052f609809b92a48f73b0b84d5adfd9d9b905f724613441"
+      }
+    },
+    {
+      "id": "item-027",
+      "source": {
+        "reference": "LUK 22:20",
+        "text": ""
+      },
+      "target": {
+        "reference": "PSA 113:7-8",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "random_pair",
+        "rank": null,
+        "score": null,
+        "record_id": ""
+      }
+    },
+    {
+      "id": "item-028",
+      "source": {
+        "reference": "MAT 26:26",
+        "text": ""
+      },
+      "target": {
+        "reference": "LUK 22:19",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "known_control",
+        "rank": null,
+        "score": null,
+        "record_id": "PC_c4f5f7268ec581e1032e5c32bcc9d2bba28659bf3af4317297fc3c625c37086e"
+      }
+    },
+    {
+      "id": "item-029",
+      "source": {
+        "reference": "1SA 2:8",
+        "text": ""
+      },
+      "target": {
+        "reference": "MAT 3:1-2",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "random_pair",
+        "rank": null,
+        "score": null,
+        "record_id": ""
+      }
+    },
+    {
+      "id": "item-030",
+      "source": {
+        "reference": "MAT 26:26",
+        "text": ""
+      },
+      "target": {
+        "reference": "MRK 14:22",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "known_control",
+        "rank": null,
+        "score": null,
+        "record_id": "PC_dae7c0b8b4083d308ff2118e64e1d6737e4ced22e19fff324e8faa6d0e42e779"
+      }
+    },
+    {
+      "id": "item-031",
+      "source": {
+        "reference": "1SA 31:2",
+        "text": ""
+      },
+      "target": {
+        "reference": "GEN 2:24",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "tier_a_candidate",
+        "rank": 2,
+        "score": null,
+        "record_id": ""
+      }
+    },
+    {
+      "id": "item-032",
+      "source": {
+        "reference": "1SA 31:2",
+        "text": ""
+      },
+      "target": {
+        "reference": "1CH 10:2",
+        "text": ""
+      },
+      "evidence": {
+        "shared_lemmas": [],
+        "features": [],
+        "notes": ""
+      },
+      "reveal": {
+        "type": "known_control",
+        "rank": null,
+        "score": null,
+        "record_id": "PC_752add266c0b68b43f4af10be829970dd351c57e743ec6dc0a08305684554faa"
+      }
+    }
+  ],
+  "batch_id": "c4fd2a2d977dbb84cec77630988147adc7297ce6695b5a345c987cb940567c61"
+}

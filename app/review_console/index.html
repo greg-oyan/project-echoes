@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A local workspace for blind review of passage pairs.">
+  <title>Review console · Project Echoes</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <p class="wordmark"><span class="brand-mark" aria-hidden="true">≋</span> Project Echoes</p>
+      <span class="local-tag">Local review workspace</span>
+    </div>
+  </header>
+  <main class="wrap" id="main">
+    <header class="intro">
+      <p class="eyebrow">Passage review</p>
+      <h1>Review console</h1>
+      <p>Compare both passages and judge the link on its evidence. Machine results stay hidden until you save your own judgment.</p>
+    </header>
+    <p id="sample-banner" class="sample-banner" hidden></p>
+    <p id="offline" class="notice" role="status" hidden>Offline. Loaded items, local batch import, and exports still work on this device.</p>
+    <section class="workspace" aria-label="Batch controls">
+      <div>
+        <label for="batch-file">Load local batch (JSON)</label>
+        <input id="batch-file" type="file" accept=".json,application/json">
+        <p class="hint">Files stay on this device.</p>
+      </div>
+      <div>
+        <label for="reviewer">Active reviewer</label>
+        <select id="reviewer">
+          <option value="A">Reviewer A</option>
+          <option value="B">Reviewer B</option>
+        </select>
+        <p class="hint" id="progress">No batch loaded</p>
+      </div>
+    </section>
+    <p id="loading" class="notice" role="status">Loading the sample batch…</p>
+    <p id="error" class="notice error" role="alert" hidden></p>
+    <p id="empty" class="notice" hidden>No review items. Choose a local batch JSON file to begin.</p>
+    <nav id="views" class="view-bar" aria-label="Review views" hidden>
+      <button id="review-view" aria-pressed="true" type="button">Review items</button>
+      <button id="disagreements-view" aria-pressed="false" type="button">Disagreements</button>
+    </nav>
+    <section id="review-panel" aria-label="Current item" hidden>
+      <div class="item-nav">
+        <div>
+          <label for="item-select">Review item</label>
+          <select id="item-select"></select>
+        </div>
+        <div class="button-row">
+          <button id="previous" type="button">Previous item</button>
+          <button id="next" type="button">Next item</button>
+        </div>
+      </div>
+      <div class="two-columns">
+        <article class="card">
+          <p class="eyebrow">Source passage</p>
+          <h2 id="source-reference"></h2>
+          <p id="source-text" class="passage-text" dir="auto"></p>
+        </article>
+        <article class="card">
+          <p class="eyebrow">Target passage</p>
+          <h2 id="target-reference"></h2>
+          <p id="target-text" class="passage-text" dir="auto"></p>
+        </article>
+      </div>
+      <div class="two-columns detail-grid">
+        <article class="card evidence-card" aria-labelledby="evidence-heading">
+          <p class="eyebrow">Compare the passages</p>
+          <h2 id="evidence-heading">Link evidence</h2>
+          <dl id="evidence"></dl>
+          <p id="evidence-empty" class="hint">No evidence details were supplied for this pair.</p>
+          <p id="blind-status" class="notice">Machine results are hidden until you save your judgment.</p>
+          <dl id="machine-results" class="result" hidden></dl>
+        </article>
+        <form id="judgment" class="card" aria-labelledby="judgment-heading">
+          <p id="reviewer-label" class="eyebrow"></p>
+          <h2 id="judgment-heading">Your judgment</h2>
+          <label for="verdict">Verdict</label>
+          <select id="verdict" required>
+            <option value="">Choose a verdict</option>
+            <option>Clear Echo / Quotation</option>
+            <option>Plausible Allusion</option>
+            <option>Weak / Uncertain</option>
+            <option>Not a Link</option>
+          </select>
+          <label for="confidence">Confidence</label>
+          <select id="confidence" required>
+            <option value="">Choose a confidence level</option>
+            <option>High</option>
+            <option>Medium</option>
+            <option>Low</option>
+          </select>
+          <label for="rationale">Rationale <span>(optional)</span></label>
+          <textarea id="rationale" rows="3" maxlength="4000"></textarea>
+          <button class="primary" type="submit">Save judgment</button>
+          <p id="saved" class="hint" role="status"></p>
+        </form>
+      </div>
+    </section>
+    <section id="disagreements-panel" class="card" aria-labelledby="disagreements-heading" hidden>
+      <h2 id="disagreements-heading">Disagreements</h2>
+      <p>Pairs where both reviewers saved different verdicts.</p>
+      <p id="no-disagreements" class="hint">No disagreements yet.</p>
+      <ul id="disagreement-list"></ul>
+    </section>
+    <section id="exports" class="export-bar" aria-labelledby="export-heading" hidden>
+      <div>
+        <h2 id="export-heading">Export this batch’s judgments</h2>
+        <p class="hint">Includes both reviewers and a verdict disagreement summary.</p>
+      </div>
+      <div class="button-row">
+        <button id="export-json" type="button">Export JSON</button>
+        <button id="export-csv" type="button">Export CSV</button>
+      </div>
+    </section>
+    <noscript><p class="notice error">JavaScript is required to load and review local batches.</p></noscript>
+  </main>
+  <footer class="wrap">
+    <p id="attribution" hidden></p>
+    <p>Browser-local storage · No account or upload</p>
+  </footer>
+</body>
+</html>
