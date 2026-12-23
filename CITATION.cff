@@ -3,6 +3,9 @@ message: "If you use Project Echoes, please cite the repository and the exact re
 title: "Project Echoes"
 type: software
 authors:
+  - family-names: "Oyan"
+    given-names: "Greg"
+    website: "https://greg-oyan.github.io/"
   - family-names: "Project Echoes contributors"
 version: 0.1.0
 date-released: 2026-07-10
