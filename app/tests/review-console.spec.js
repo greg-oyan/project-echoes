@@ -31,6 +31,62 @@ async function judge(page, verdict, confidence, rationale) {
   await page.getByRole("button", { name: "Save judgment" }).click();
 }
 
+async function tabTo(page, target) {
+  for (let i = 0; i < 60; i++) {
+    if (await target.evaluate((node) => node === document.activeElement)) return;
+    await page.keyboard.press("Tab");
+  }
+  await expect(target).toBeFocused();
+}
+
+test("does not run palette commands while composing with an IME", async ({ page }) => {
+  await openSample(page);
+  await page.keyboard.press("Control+k");
+  const palette = page.getByRole("dialog", { name: "Commands" });
+  const search = palette.getByRole("searchbox");
+  await search.fill("Toggle theme");
+  const theme = page.getByRole("button", { name: "Dark theme", includeHidden: true });
+  await expect(theme).toHaveAttribute("aria-pressed", "false");
+  for (const composition of [{ isComposing: true }, { keyCode: 229 }]) {
+    await search.dispatchEvent("keydown", { key: "Enter", ...composition });
+    await expect(palette).toBeVisible();
+    await expect(theme).toHaveAttribute("aria-pressed", "false");
+  }
+  await search.press("Enter");
+  await expect(palette).toBeHidden();
+  await expect(theme).toHaveAttribute("aria-pressed", "true");
+});
+
+for (const width of [1440, 390]) {
+  test("preserves keyboard-only blind save at " + width + "px", async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await openSample(page);
+    const verdict = page.getByLabel("Verdict");
+    const confidence = page.getByLabel("Confidence");
+    const results = page.locator("#machine-results");
+    await tabTo(page, verdict);
+    await page.keyboard.press("ArrowDown");
+    await expect(verdict).toHaveValue("Clear Echo / Quotation");
+    await tabTo(page, confidence);
+    await page.keyboard.press("ArrowDown");
+    await expect(confidence).toHaveValue("High");
+    await expect(results).toBeEmpty();
+    await expect(results).toBeHidden();
+    await tabTo(page, page.getByRole("button", { name: "Save judgment" }));
+    await page.keyboard.press("Enter");
+    await expect(results).toBeVisible();
+    await expect(results).toContainText("Item type");
+
+    const reviewer = page.getByLabel("Active reviewer");
+    await tabTo(page, reviewer);
+    await page.keyboard.press("ArrowDown");
+    await expect(reviewer).toHaveValue("B");
+    await expect(verdict).toHaveValue("");
+    await expect(results).toBeEmpty();
+    await expect(results).toBeHidden();
+  });
+}
+
 test("independent reviewers judge blind, see disagreements and export both formats", async ({ page }) => {
   await openSample(page);
   await page.keyboard.press("Tab");
@@ -206,6 +262,185 @@ test("has zero serious or critical axe violations in review and disagreement vie
     console.log("axe " + view + ": " + severe.length + " serious/critical violations");
     expect(severe, JSON.stringify(severe, null, 2)).toEqual([]);
   }
+});
+
+test("ranks an exact review item number above fuzzy and prefix matches", async ({ page }) => {
+  await openSample(page);
+  await page.keyboard.press("Control+k");
+  const commands = page.getByRole("dialog", { name: "Commands" });
+  await commands.getByRole("searchbox").fill("item  2");
+  await expect(commands.getByRole("list").getByRole("button").first()).toHaveAccessibleName(/^Item 2 · /);
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Review item")).toHaveValue("1");
+  await expect(page.locator("#machine-results")).toBeEmpty();
+});
+
+for (const width of [1440, 390]) {
+  test("uses the review stream and private history at " + width + "px", async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await openSample(page);
+    const verdict = page.getByLabel("Verdict");
+    const confidence = page.getByLabel("Confidence");
+    const rationale = page.getByLabel("Rationale");
+    const results = page.locator("#machine-results");
+    const status = page.locator("#draft-status");
+    const progress = page.getByRole("progressbar");
+    const quick = page.getByRole("group", { name: "Decision quick picks" });
+    await expect(status).toHaveText("No draft");
+    await expect(progress).toHaveJSProperty("value", 0);
+    await expect(progress).toHaveJSProperty("max", sample.items.length);
+
+    await page.keyboard.press("2");
+    await page.keyboard.press("m");
+    await expect(quick.getByRole("button", { name: "Plausible Allusion" })).toHaveAttribute("aria-pressed", "true");
+    await expect(verdict).toHaveValue("Plausible Allusion");
+    await expect(confidence).toHaveValue("Medium");
+    await expect(status).toHaveText("Draft (session only — not saved)");
+    await expect(results).toBeEmpty();
+    await rationale.focus();
+    await page.keyboard.type("1hs?");
+    await expect(rationale).toHaveValue("1hs?");
+    await expect(verdict).toHaveValue("Plausible Allusion");
+    await expect(confidence).toHaveValue("Medium");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    await tabTo(page, page.getByRole("button", { name: "Skip item" }));
+    await page.keyboard.press("s");
+    const item = page.getByLabel("Review item");
+    await expect(item).toHaveValue("1");
+    await expect(results).toBeEmpty();
+    await expect(progress).toHaveJSProperty("value", 0);
+    await page.keyboard.press("k");
+    await expect(item).toHaveValue("0");
+    await expect(page.getByText("Skipped this session")).toBeVisible();
+    await expect(rationale).toHaveValue("1hs?");
+    await quick.getByRole("button", { name: "Not a Link" }).click();
+    await expect(verdict).toHaveValue("Not a Link");
+    await confidence.selectOption("Low");
+    await expect(page.getByRole("button", { name: "Low", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(results).toBeEmpty();
+    await page.keyboard.press(width === 390 ? "Meta+Enter" : "Control+Enter");
+    await expect(results).toBeVisible();
+    await expect(status).toHaveText("Saved");
+    await expect(progress).toHaveJSProperty("value", 1);
+    await expect(page.getByText("1 / " + sample.items.length + " judged")).toBeVisible();
+    await page.getByRole("button", { name: "Next unjudged" }).click();
+    await expect(item).toHaveValue("1");
+    await expect(results).toBeEmpty();
+
+    await page.locator("#history summary").click();
+    const history = page.locator("#history");
+    await expect(history).toContainText("Not a Link · Low confidence");
+    await expect(history).not.toContainText("Machine rank");
+    await page.getByLabel("Active reviewer").selectOption("B");
+    await expect(history.getByText("No saved judgments for the active reviewer.")).toBeVisible();
+    await expect(history).not.toContainText("Not a Link");
+    await expect(progress).toHaveJSProperty("value", 0);
+    await page.getByLabel("Active reviewer").selectOption("A");
+    await history.getByRole("button", { name: "Go to item 1" }).click();
+    await expect(item).toHaveValue("0");
+    await expect(results).toBeVisible();
+  });
+
+  test("supports keyboard dialogs and honors theme at " + width + "px", async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await openSample(page);
+    const theme = page.getByRole("button", { name: "Dark theme" });
+    const trigger = page.getByRole("button", { name: "Shortcuts (?)" });
+    await expect(theme).toHaveAttribute("aria-pressed", "true");
+    await tabTo(page, trigger);
+    await page.keyboard.press("?");
+    const sheet = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByText("Skip item", { exact: true })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await page.keyboard.press("Enter");
+    await sheet.getByRole("button", { name: "Close shortcuts" }).click();
+    await expect(trigger).toBeFocused();
+
+    const commandKey = width === 390 ? "Meta+k" : "Control+k";
+    await page.keyboard.press(commandKey);
+    const palette = page.getByRole("dialog", { name: "Commands" });
+    const search = palette.getByRole("searchbox");
+    await expect(search).toBeFocused();
+    await page.keyboard.type("detector families");
+    await expect(palette.getByText("No matching commands")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(palette).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await page.keyboard.press(commandKey);
+    await page.keyboard.type("tgl thm");
+    await page.keyboard.press("ArrowDown");
+    await expect(palette.getByRole("button", { name: /Toggle theme/ })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(theme).toHaveAttribute("aria-pressed", "false");
+    await page.reload();
+    await expect(theme).toHaveAttribute("aria-pressed", "false");
+    await theme.click();
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.reload();
+    await expect(theme).toHaveAttribute("aria-pressed", "true");
+
+    await page.keyboard.press(commandKey);
+    const second = sample.items[1];
+    await page.keyboard.type(second.source.reference + " " + second.target.reference);
+    await expect(palette.getByRole("button", { name: /Item 2 ·/ })).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(page.getByLabel("Review item")).toHaveValue("1");
+    await expect(page.locator("#machine-results")).toBeEmpty();
+  });
+
+  for (const mode of ["light", "dark"]) {
+    test("has zero serious or critical axe violations at " + width + "px in " + mode + " mode", async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ colorScheme: mode });
+      await openSample(page);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", mode);
+      for (const [view, name] of [
+        ["review", null],
+        ["history", "History"],
+        ["disagreements", "Disagreements"],
+        ["shortcuts", "Shortcuts (?)"],
+        ["commands", "Commands"],
+      ]) {
+        if (view === "history") await page.locator("#history summary").click();
+        else if (name) await page.getByRole("button", { name, exact: true }).click();
+        const { violations } = await new AxeBuilder({ page }).analyze();
+        const severe = violations.filter(({ impact }) => ["serious", "critical"].includes(impact));
+        console.log("axe " + width + "px " + mode + " " + view + ": " + severe.length + " serious/critical violations");
+        expect(severe, JSON.stringify(severe, null, 2)).toEqual([]);
+        if (["shortcuts", "commands"].includes(view)) await page.keyboard.press("Escape");
+      }
+    });
+  }
+}
+
+test("retries a failed sample and confirms completion and exports", async ({ page }) => {
+  let attempts = 0;
+  await page.route("**/sample_review_batch.json", async (route) => {
+    if (++attempts === 1) await route.fulfill({ status: 503 });
+    else await route.fulfill({ json: { ...sample, items: sample.items.slice(0, 1) } });
+  });
+  await page.goto(path);
+  await expect(page.getByRole("alert")).toContainText("Could not load the sample batch");
+  await page.getByRole("button", { name: "Retry loading sample batch" }).click();
+  await expect(page.getByText("0 / 1 judged")).toBeVisible();
+  await judge(page, "Plausible Allusion", "Medium", "");
+  await expect(page.getByRole("heading", { name: "All items judged" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Next unjudged" })).toBeHidden();
+  await page.getByRole("button", { name: "Go to exports" }).click();
+  await expect(page.getByRole("button", { name: "Export JSON" })).toBeFocused();
+  for (const format of ["json", "csv"]) {
+    await readDownload(page, format);
+    await expect(page.locator("#export-status")).toHaveText("Exported " + format.toUpperCase());
+  }
+  await page.getByLabel("Active reviewer").selectOption("B");
+  await expect(page.getByRole("heading", { name: "All items judged" })).toBeHidden();
+  await importBatch(page, { ...sample, batch_id: "empty-with-action", items: [] });
+  await expect(page.getByRole("button", { name: "Choose a batch" })).toBeVisible();
 });
 
 test("renders readable review content in under 2500 ms on a throttled phone", async ({ browser }) => {

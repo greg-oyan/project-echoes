@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Explore reference-only known links between Bible passages.">
   <title>Public explorer · Project Echoes</title>
+  <link rel="preload" href="data/published_links.json" as="fetch" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <script defer src="app.js"></script>
 </head>
@@ -16,6 +17,11 @@
       <nav aria-label="Project tools">
         <a href="../review_console/index.html">Review console</a>
       </nav>
+      <div class="actions" role="group" aria-label="Workspace tools">
+        <button id="open-palette" type="button" aria-haspopup="dialog">Commands <kbd aria-hidden="true">Ctrl/⌘ K</kbd></button>
+        <button id="open-shortcuts" type="button" aria-haspopup="dialog">Shortcuts (?)</button>
+        <button id="theme" type="button" aria-pressed="false">Dark theme</button>
+      </div>
     </div>
   </header>
   <main class="wrap" id="main" tabindex="-1">
@@ -32,8 +38,22 @@
       <button id="retry" type="button">Retry loading links</button>
     </div>
 
-    <div class="layout">
-      <div class="browse">
+    <section id="view-controls" class="view-controls" aria-label="Explorer views" hidden>
+      <div class="actions" role="group" aria-label="View switch">
+        <button id="view-table" type="button" aria-pressed="true" aria-keyshortcuts="1">Table <kbd aria-hidden="true">1</kbd></button>
+        <button id="view-chart" type="button" aria-pressed="false" aria-keyshortcuts="2">Chart <kbd aria-hidden="true">2</kbd></button>
+        <button id="view-sources" type="button" aria-pressed="false" aria-keyshortcuts="3">Sources <kbd aria-hidden="true">3</kbd></button>
+      </div>
+      <button id="permalink" type="button">Copy permalink</button>
+    </section>
+    <p id="action-status" class="hint" role="status"></p>
+    <div id="manual-copy" class="notice" hidden>
+      <label for="permalink-url">Permalink</label>
+      <input id="permalink-url" type="text" readonly>
+    </div>
+
+    <div class="layout" id="layout">
+      <div class="browse" id="browse">
         <section class="card" aria-labelledby="passage-heading">
           <h2 id="passage-heading">Choose a passage</h2>
           <div class="filters">
@@ -46,6 +66,10 @@
               <select id="passage" disabled><option value="">Loading passages…</option></select>
             </div>
           </div>
+          <div id="examples" class="examples" role="group" aria-label="Example passages" hidden>
+            <p class="hint">Example passages</p>
+            <div id="example-list" class="actions"></div>
+          </div>
         </section>
         <section id="results" class="card" aria-labelledby="links-heading" hidden>
           <div class="results-header">
@@ -57,9 +81,20 @@
           </div>
           <p id="result-status" class="hint" role="status"></p>
           <ul id="link-list" class="link-list"></ul>
+          <button id="clear-search" type="button" hidden>Clear search</button>
+          <button id="empty-dataset-sources" type="button" hidden>View dataset sources</button>
+          <section id="chart-panel" aria-labelledby="chart-heading" hidden>
+            <h3 id="chart-heading">Published reference link counts (UBS benchmark)</h3>
+            <p class="hint">Counts describe reference links, not scientific strength. Select a passage to see its links.</p>
+            <p id="chart-empty" class="hint" hidden>No published references to chart. Open Sources for dataset details.</p>
+            <ul id="chart-list"></ul>
+          </section>
         </section>
       </div>
-      <aside class="notes" aria-label="Data governance and source">
+      <section id="sources-panel" aria-labelledby="sources-heading" hidden>
+        <h2 id="sources-heading">Sources &amp; Licensing</h2>
+      </section>
+      <aside id="source-notes" class="notes" aria-label="Data governance and source">
         <section class="card governance" aria-labelledby="governance-heading">
           <p class="eyebrow">Publication status</p>
           <h2 id="governance-heading">Candidate links</h2>
@@ -86,5 +121,22 @@
     <noscript><p class="notice error">JavaScript is required to load and explore passage links.</p></noscript>
   </main>
   <footer class="wrap">Reference pairs only · No scripture text or private corpus data</footer>
+  <dialog id="palette" aria-labelledby="palette-heading">
+    <header class="dialog-header">
+      <h2 id="palette-heading">Commands</h2>
+      <button type="button" data-close>Close commands</button>
+    </header>
+    <label for="command-search">Find a published passage or action</label>
+    <input id="command-search" type="search" autocomplete="off" autofocus>
+    <p id="command-count" class="hint" role="status"></p>
+    <ul id="command-list" class="command-list"></ul>
+  </dialog>
+  <dialog id="shortcuts" aria-labelledby="shortcuts-heading">
+    <header class="dialog-header">
+      <h2 id="shortcuts-heading">Keyboard shortcuts</h2>
+      <button type="button" data-close autofocus>Close shortcuts</button>
+    </header>
+    <dl id="shortcut-list"></dl>
+  </dialog>
 </body>
 </html>

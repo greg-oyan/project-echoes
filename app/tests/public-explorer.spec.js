@@ -37,6 +37,56 @@ function readCsv(text) {
   );
 }
 
+async function tabTo(page, target) {
+  for (let i = 0; i < 50; i++) {
+    if (await target.evaluate((node) => node === document.activeElement)) return;
+    await page.keyboard.press("Tab");
+  }
+  await expect(target).toBeFocused();
+}
+
+test("does not run palette commands while composing with an IME", async ({ page }) => {
+  await openExplorer(page);
+  await page.keyboard.press("Control+k");
+  const palette = page.getByRole("dialog", { name: "Commands" });
+  const search = palette.getByRole("searchbox");
+  await search.fill("Toggle theme");
+  const theme = page.getByRole("button", { name: "Dark theme", includeHidden: true });
+  await expect(theme).toHaveAttribute("aria-pressed", "false");
+  for (const composition of [{ isComposing: true }, { keyCode: 229 }]) {
+    await search.dispatchEvent("keydown", { key: "Enter", ...composition });
+    await expect(palette).toBeVisible();
+    await expect(theme).toHaveAttribute("aria-pressed", "false");
+  }
+  await search.press("Enter");
+  await expect(palette).toBeHidden();
+  await expect(theme).toHaveAttribute("aria-pressed", "true");
+});
+
+for (const width of [1440, 390]) {
+  test("preserves keyboard-only passage filtering and export at " + width + "px", async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const previewRequests = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname.endsWith("/data/public_links.json")) previewRequests.push(request);
+    });
+    await openExplorer(page);
+    const search = page.getByLabel("Search published passages");
+    await tabTo(page, search);
+    await page.keyboard.type(example.reference_b.toLowerCase());
+    await expect(page.getByLabel("Published passage", { exact: true })).toHaveValue(example.reference_b);
+    const links = page.getByRole("region", { name: "Links", exact: true });
+    await expect(links.getByText(example.reference_a, { exact: true })).toBeVisible();
+    await tabTo(page, page.getByRole("button", { name: "Export CSV" }));
+    const [file] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("Enter")]);
+    expect(file.suggestedFilename()).toBe("echoes-public-links.csv");
+    expect(readCsv(await readFile(await file.path(), "utf8"))[1].slice(0, 6)).toEqual([
+      example.reference_b, example.reference_a, "known_link", "published", "true", "false",
+    ]);
+    expect(previewRequests).toHaveLength(0);
+  });
+}
+
 test("filters known links by passage, previews proposals explicitly, and exports only visible links", async ({ page }) => {
   const previewRequests = [];
   page.on("request", (req) => {
@@ -202,6 +252,221 @@ test("has zero serious or critical axe violations with preview off and on", asyn
     console.log("axe Public explorer (" + mode + "): " + severe.length + " serious/critical violations");
     expect(severe, JSON.stringify(severe, null, 2)).toEqual([]);
   }
+});
+
+const ranked = Object.entries(published.known_links.reduce((counts, { reference_a, reference_b }) => {
+  for (const ref of [reference_a, reference_b]) counts[ref] = (counts[ref] ?? 0) + 1;
+  return counts;
+}, {})).sort(([a, aCount], [b, bCount]) => bCount - aCount || (a < b ? -1 : 1));
+
+test("only allows exports from the visible Table links", async ({ page }) => {
+  await openExplorer(page);
+  await page.getByRole("checkbox", { name: "Preview proposed candidates locally" }).check();
+  await expect(page.getByText(candidateLabel, { exact: true }).first()).toBeVisible();
+  for (const view of ["Chart", "Sources", "Table"]) {
+    await page.getByRole("button", { name: view, exact: true }).click();
+    for (const format of ["csv", "json"]) {
+      const button = expect(page.locator("#export-" + format));
+      if (view === "Table") await button.toBeEnabled();
+      else await button.toBeDisabled();
+    }
+    await page.keyboard.press("Control+k");
+    const palette = page.getByRole("dialog", { name: "Commands" });
+    for (const format of ["CSV", "JSON"]) {
+      const action = expect(palette.getByRole("button", { name: "Export " + format + " Enter", exact: true }));
+      if (view === "Table") await action.toBeEnabled();
+      else await action.toBeDisabled();
+    }
+    await page.keyboard.press("Escape");
+  }
+});
+
+test("ranks an exact published passage above fuzzy matches", async ({ page }) => {
+  await openExplorer(page);
+  await page.keyboard.press("Control+k");
+  const commands = page.getByRole("dialog", { name: "Commands" });
+  await commands.getByRole("searchbox").fill("mrk  1:4");
+  const results = commands.getByRole("list").getByRole("button");
+  await expect(results.first()).toHaveAccessibleName("MRK 1:4 Enter");
+  await expect(results.getByText("MRK 14:23-24", { exact: false })).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Published passage", { exact: true })).toHaveValue("MRK 1:4");
+});
+
+for (const width of [1440, 390]) {
+  test("explores published examples, chart counts, and licensing at " + width + "px", async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await openExplorer(page);
+    const tabs = page.getByRole("group", { name: "View switch" });
+    const table = tabs.getByRole("button", { name: "Table" });
+    const chart = tabs.getByRole("button", { name: "Chart" });
+    const sources = tabs.getByRole("button", { name: "Sources" });
+    const passage = page.getByLabel("Published passage", { exact: true });
+    const examples = page.getByRole("group", { name: "Example passages" });
+    await expect(table).toHaveAttribute("aria-pressed", "true");
+    await expect(examples.getByRole("button")).toHaveText(ranked.slice(0, 3).map(([ref]) => ref));
+    await examples.getByRole("button", { name: ranked[1][0], exact: true }).click();
+    await expect(passage).toHaveValue(ranked[1][0]);
+    await expect(page.getByText(knownLabel, { exact: true })).toHaveCount(ranked[1][1]);
+
+    await chart.click();
+    const chartPanel = page.getByRole("region", { name: "Published reference link counts (UBS benchmark)" });
+    await expect(chartPanel).toBeVisible();
+    const bars = chartPanel.getByRole("button");
+    await expect(bars).toHaveCount(ranked.length);
+    for (const [i, [ref, count]] of ranked.entries()) {
+      await expect(bars.nth(i)).toHaveText(ref + count + (count === 1 ? " link" : " links"));
+    }
+    const index = ranked.findIndex(([ref]) => ref === example.reference_b);
+    await bars.nth(index).click();
+    await expect(table).toHaveAttribute("aria-pressed", "true");
+    await expect(passage).toBeFocused();
+    await expect(passage).toHaveValue(example.reference_b);
+    await expect(page.getByRole("region", { name: "Links", exact: true }).getByText(example.reference_a, { exact: true })).toBeVisible();
+
+    await tabTo(page, chart);
+    await page.keyboard.press("2");
+    await expect(chart).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("3");
+    await expect(sources).toHaveAttribute("aria-pressed", "true");
+    const sourcesPanel = page.getByRole("region", { name: "Sources & Licensing" });
+    await expect(sourcesPanel.getByRole("region", { name: "Attribution" })).toBeVisible();
+    await expect(sourcesPanel.getByRole("link", { name: "Pinned UBS source" })).toHaveAttribute("href", published.attribution.source_url);
+    await expect(sourcesPanel.getByText(/pending Greg's approval/)).toBeVisible();
+    await page.keyboard.press("1");
+    await expect(table).toHaveAttribute("aria-pressed", "true");
+    await expect(passage).toHaveValue(example.reference_b);
+    const search = page.getByLabel("Search published passages");
+    await tabTo(page, search);
+    await page.keyboard.type("no match 23");
+    await expect(table).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Clear search" }).click();
+    await expect(search).toHaveValue("");
+    for (const format of ["json", "csv"]) {
+      await download(page, format, "echoes-public-links");
+      await expect(page.getByText("Exported " + format.toUpperCase(), { exact: true })).toBeVisible();
+    }
+  });
+
+  test("copies and restores published permalinks without preview at " + width + "px", async ({ page, context }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    const previewRequests = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname.endsWith("/data/public_links.json")) previewRequests.push(request);
+    });
+    await page.goto(path + "?" + new URLSearchParams({ passage: candidate.reference_a, view: "chart", preview: "true" }));
+    const chart = page.getByRole("region", { name: "Published reference link counts (UBS benchmark)" });
+    const toggle = page.getByRole("checkbox", { name: "Preview proposed candidates locally" });
+    await expect(chart).toBeVisible();
+    await expect(page.getByLabel("Published passage", { exact: true })).toHaveValue(candidate.reference_a);
+    await expect(toggle).not.toBeChecked();
+    expect(previewRequests).toHaveLength(0);
+    await toggle.check();
+    await expect(page.getByText("Local preview is on. Proposed placeholders are not published.")).toBeVisible();
+    expect(previewRequests).toHaveLength(1);
+    await expect(chart.getByRole("button")).toHaveCount(ranked.length);
+    await page.getByRole("button", { name: "Copy permalink" }).click();
+    await expect(page.getByText("Permalink copied", { exact: true })).toBeVisible();
+    expect([...new URL(page.url()).searchParams]).toEqual([["passage", candidate.reference_a], ["view", "chart"]]);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
+    await page.reload();
+    await expect(chart).toBeVisible();
+    await expect(toggle).not.toBeChecked();
+    expect(previewRequests).toHaveLength(1);
+    await page.getByRole("button", { name: "Table" }).click();
+    await expect(page.getByText(candidateLabel, { exact: true })).toHaveCount(0);
+    await expect(page.getByText(knownLabel, { exact: true }).first()).toBeVisible();
+  });
+
+  test("uses keyboard commands and keeps theme preference at " + width + "px", async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await openExplorer(page);
+    const theme = page.getByRole("button", { name: "Dark theme" });
+    const trigger = page.getByRole("button", { name: "Shortcuts (?)" });
+    await expect(theme).toHaveAttribute("aria-pressed", "true");
+    await tabTo(page, trigger);
+    await page.keyboard.press("?");
+    const sheet = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+    await expect(sheet.getByText("Chart view", { exact: true })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await page.keyboard.press("Enter");
+    await sheet.getByRole("button", { name: "Close shortcuts" }).click();
+    await expect(trigger).toBeFocused();
+
+    const commandKey = width === 390 ? "Meta+k" : "Control+k";
+    await page.keyboard.press(commandKey);
+    const palette = page.getByRole("dialog", { name: "Commands" });
+    await expect(palette.getByRole("searchbox")).toBeFocused();
+    await page.keyboard.type("no matching command");
+    await expect(palette.getByText("No matching commands")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(palette).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await page.keyboard.press(commandKey);
+    await page.keyboard.type("chrt vw");
+    await page.keyboard.press("ArrowDown");
+    await expect(palette.getByRole("button", { name: /Chart view/ })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: "Chart" })).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press(commandKey);
+    await page.keyboard.type(example.reference_b);
+    const referenceCommand = palette.getByRole("button", { name: example.reference_b + " Enter", exact: true });
+    await expect(referenceCommand).toBeVisible();
+    await tabTo(page, referenceCommand);
+    await page.keyboard.press("Enter");
+    await expect(page.getByLabel("Published passage", { exact: true })).toHaveValue(example.reference_b);
+    await page.keyboard.press(commandKey);
+    await page.keyboard.type("tgl thm");
+    await page.keyboard.press("Enter");
+    await expect(theme).toHaveAttribute("aria-pressed", "false");
+    await page.reload();
+    await expect(theme).toHaveAttribute("aria-pressed", "false");
+    await theme.click();
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.reload();
+    await expect(theme).toHaveAttribute("aria-pressed", "true");
+  });
+
+  for (const mode of ["light", "dark"]) {
+    test("has zero serious or critical explorer axe violations at " + width + "px in " + mode + " mode", async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ colorScheme: mode });
+      await openExplorer(page);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", mode);
+      for (const [view, button] of [
+        ["table", null], ["chart", "Chart"], ["sources", "Sources"],
+        ["shortcuts", "Shortcuts (?)"], ["commands", "Commands"],
+      ]) {
+        if (button) await page.getByRole("button", { name: button, exact: true }).click();
+        const { violations } = await new AxeBuilder({ page }).analyze();
+        const severe = violations.filter(({ impact }) => ["serious", "critical"].includes(impact));
+        console.log("axe explorer " + width + "px " + mode + " " + view + ": " + severe.length + " serious/critical violations");
+        expect(severe, JSON.stringify(severe, null, 2)).toEqual([]);
+        if (["shortcuts", "commands"].includes(view)) await page.keyboard.press("Escape");
+      }
+    });
+  }
+}
+
+test("offers a manual permalink when clipboard access fails and ignores unknown URL state", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async () => { throw new Error("Clipboard unavailable"); } },
+    });
+  });
+  await page.goto(path + "?passage=unknown&view=unknown");
+  await expect(page.getByRole("button", { name: "Table" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText(knownLabel, { exact: true }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Copy permalink" }).click();
+  await expect(page.getByText("Could not copy automatically.", { exact: false })).toBeVisible();
+  const fallback = page.getByRole("textbox", { name: "Permalink", exact: true });
+  await expect(fallback).toBeFocused();
+  await expect(fallback).toHaveValue(page.url());
+  await expect(page.getByText("Permalink copied", { exact: true })).toHaveCount(0);
 });
 
 test("makes the first known link readable in under 2500 ms on a throttled phone", async ({ browser }) => {
