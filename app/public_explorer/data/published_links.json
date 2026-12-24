@@ -1,0 +1,108 @@
+{
+  "schema_version": "echoes-public-links-v1",
+  "attribution": {
+    "credit": "UBS Parallel Passage Database, copyright 2023 United Bible Societies",
+    "source_url": "https://github.com/ubsicap/ubs-open-license/tree/3a6edd8212df2e1189037ad39687726990c80d56",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "modification_notice": "Modified by Project Echoes: selected 24 unordered reference pairs from the pinned source; omitted biblical text and UBS word-match strings. The explorer projects only the two passage references from each governed benchmark row. The reference adaptation is licensed under CC BY-SA 4.0."
+  },
+  "known_links": [
+    {
+      "reference_a": "1CH 10:1",
+      "reference_b": "1SA 31:1"
+    },
+    {
+      "reference_a": "1CH 10:2",
+      "reference_b": "1SA 31:2"
+    },
+    {
+      "reference_a": "1CH 10:3",
+      "reference_b": "1SA 31:3"
+    },
+    {
+      "reference_a": "1CO 11:23-24",
+      "reference_b": "MAT 26:26"
+    },
+    {
+      "reference_a": "1CO 11:25",
+      "reference_b": "MAT 26:27-28"
+    },
+    {
+      "reference_a": "1CO 6:16",
+      "reference_b": "GEN 2:24"
+    },
+    {
+      "reference_a": "1SA 2:8",
+      "reference_b": "PSA 113:7-8"
+    },
+    {
+      "reference_a": "2KI 14:6",
+      "reference_b": "DEU 24:16"
+    },
+    {
+      "reference_a": "EPH 5:31",
+      "reference_b": "GEN 2:24"
+    },
+    {
+      "reference_a": "GAL 3:6",
+      "reference_b": "GEN 15:6"
+    },
+    {
+      "reference_a": "GEN 15:6",
+      "reference_b": "JAS 2:23"
+    },
+    {
+      "reference_a": "GEN 15:6",
+      "reference_b": "ROM 4:3"
+    },
+    {
+      "reference_a": "GEN 1:27",
+      "reference_b": "MAT 19:4"
+    },
+    {
+      "reference_a": "GEN 2:24",
+      "reference_b": "MAT 19:5"
+    },
+    {
+      "reference_a": "GEN 2:24",
+      "reference_b": "MRK 10:7-8"
+    },
+    {
+      "reference_a": "GEN 5:2",
+      "reference_b": "MRK 10:6"
+    },
+    {
+      "reference_a": "LUK 22:19",
+      "reference_b": "MAT 26:26"
+    },
+    {
+      "reference_a": "LUK 22:20",
+      "reference_b": "MAT 26:27-28"
+    },
+    {
+      "reference_a": "LUK 3:3",
+      "reference_b": "MAT 3:1-2"
+    },
+    {
+      "reference_a": "MAT 19:4",
+      "reference_b": "MRK 10:6"
+    },
+    {
+      "reference_a": "MAT 26:26",
+      "reference_b": "MRK 14:22"
+    },
+    {
+      "reference_a": "MAT 26:27-28",
+      "reference_b": "MRK 14:23-24"
+    },
+    {
+      "reference_a": "MAT 3:1-2",
+      "reference_b": "MRK 1:4"
+    },
+    {
+      "reference_a": "MAT 3:4",
+      "reference_b": "MRK 1:6"
+    }
+  ]
+}

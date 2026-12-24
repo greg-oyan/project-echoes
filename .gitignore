@@ -77,3 +77,10 @@ outputs/publications/**
 .ipynb_checkpoints/
 build/
 dist/
+
+# Review console browser tooling and private batch output
+/app/node_modules/
+/app/test-results/
+/app/playwright-report/
+/app/review_console/data/*
+!/app/review_console/data/sample_review_batch.json
