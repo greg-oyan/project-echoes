@@ -246,6 +246,17 @@ test("has zero serious or critical axe violations in review and disagreement vie
   }
 });
 
+test("ranks an exact review item number above fuzzy and prefix matches", async ({ page }) => {
+  await openSample(page);
+  await page.keyboard.press("Control+k");
+  const commands = page.getByRole("dialog", { name: "Commands" });
+  await commands.getByRole("searchbox").fill("item  2");
+  await expect(commands.getByRole("list").getByRole("button").first()).toHaveAccessibleName(/^Item 2 · /);
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Review item")).toHaveValue("1");
+  await expect(page.locator("#machine-results")).toBeEmpty();
+});
+
 for (const width of [1440, 390]) {
   test("uses the review stream and private history at " + width + "px", async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });

@@ -263,6 +263,18 @@ test("only allows exports from the visible Table links", async ({ page }) => {
   }
 });
 
+test("ranks an exact published passage above fuzzy matches", async ({ page }) => {
+  await openExplorer(page);
+  await page.keyboard.press("Control+k");
+  const commands = page.getByRole("dialog", { name: "Commands" });
+  await commands.getByRole("searchbox").fill("mrk  1:4");
+  const results = commands.getByRole("list").getByRole("button");
+  await expect(results.first()).toHaveAccessibleName("MRK 1:4 Enter");
+  await expect(results.getByText("MRK 14:23-24", { exact: false })).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Published passage", { exact: true })).toHaveValue("MRK 1:4");
+});
+
 for (const width of [1440, 390]) {
   test("explores published examples, chart counts, and licensing at " + width + "px", async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });

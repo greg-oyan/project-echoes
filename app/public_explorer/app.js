@@ -338,16 +338,19 @@ function makeKey(label) {
   return key;
 }
 
-function matchCommand(label, query) {
-  const text = label.toLowerCase();
-  return query.every((word) => {
+function commandScore(label, query) {
+  const text = normalize(label);
+  if (text === query) return 4;
+  if (text.startsWith(query)) return 3;
+  if (text.includes(query)) return 2;
+  return query.split(" ").every((word) => {
     let offset = 0;
     for (const character of word) {
       offset = text.indexOf(character, offset) + 1;
       if (!offset) return false;
     }
     return true;
-  });
+  }) ? 1 : 0;
 }
 
 function renderCommands() {
@@ -364,8 +367,11 @@ function renderCommands() {
     ["Shortcuts", "?", true, () => showDialog($("shortcuts"))],
     ...state.references.map((reference) => [reference, "Enter", true, () => selectPassage(reference, true)]),
   ];
-  const query = normalize($("command-search").value).split(" ");
-  const rows = actions.filter(([label]) => matchCommand(label, query)).map(([label, key, enabled, run]) => {
+  const query = normalize($("command-search").value);
+  const matches = actions.map((entry) => ({ entry, score: commandScore(entry[0], query) }))
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score);
+  const rows = matches.map(({ entry: [label, key, enabled, run] }) => {
     const row = document.createElement("li");
     const button = document.createElement("button");
     button.type = "button";

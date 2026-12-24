@@ -614,21 +614,31 @@ function commandEntries() {
   ];
 }
 
-function fuzzyMatch(label, query) {
-  const text = label.toLowerCase();
-  return query.toLowerCase().trim().split(/\s+/).every((token) => {
+function normalizeCommand(value) {
+  return value.toLowerCase().trim().replace(/\s+/g, " ");
+}
+
+function commandScore(label, query) {
+  const text = normalizeCommand(label);
+  if (text === query || text.startsWith(query + " · ")) return 4;
+  if (text.startsWith(query)) return 3;
+  if (text.includes(query)) return 2;
+  return query.split(" ").every((token) => {
     let offset = 0;
     for (const character of token) {
       offset = text.indexOf(character, offset) + 1;
       if (!offset) return false;
     }
     return true;
-  });
+  }) ? 1 : 0;
 }
 
 function renderCommands() {
-  const query = $("command-search").value;
-  const rows = commandEntries().filter(([label]) => fuzzyMatch(label, query)).map(([label, key, enabled, run]) => {
+  const query = normalizeCommand($("command-search").value);
+  const matches = commandEntries().map((entry) => ({ entry, score: commandScore(entry[0], query) }))
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score);
+  const rows = matches.map(({ entry: [label, key, enabled, run] }) => {
     const row = document.createElement("li");
     const button = document.createElement("button");
     button.type = "button";
