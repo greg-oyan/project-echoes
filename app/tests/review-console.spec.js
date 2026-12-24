@@ -39,6 +39,24 @@ async function tabTo(page, target) {
   await expect(target).toBeFocused();
 }
 
+test("does not run palette commands while composing with an IME", async ({ page }) => {
+  await openSample(page);
+  await page.keyboard.press("Control+k");
+  const palette = page.getByRole("dialog", { name: "Commands" });
+  const search = palette.getByRole("searchbox");
+  await search.fill("Toggle theme");
+  const theme = page.getByRole("button", { name: "Dark theme", includeHidden: true });
+  await expect(theme).toHaveAttribute("aria-pressed", "false");
+  for (const composition of [{ isComposing: true }, { keyCode: 229 }]) {
+    await search.dispatchEvent("keydown", { key: "Enter", ...composition });
+    await expect(palette).toBeVisible();
+    await expect(theme).toHaveAttribute("aria-pressed", "false");
+  }
+  await search.press("Enter");
+  await expect(palette).toBeHidden();
+  await expect(theme).toHaveAttribute("aria-pressed", "true");
+});
+
 for (const width of [1440, 390]) {
   test("preserves keyboard-only blind save at " + width + "px", async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });

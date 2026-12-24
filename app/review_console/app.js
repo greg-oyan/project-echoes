@@ -665,6 +665,7 @@ $("open-palette").addEventListener("click", openPalette);
 $("open-shortcuts").addEventListener("click", () => showDialog($("shortcuts")));
 $("command-search").addEventListener("input", renderCommands);
 $("palette").addEventListener("keydown", (event) => {
+  if (event.isComposing || event.keyCode === 229) return;
   const buttons = [...$("command-list").querySelectorAll("button:not(:disabled)")];
   const index = buttons.indexOf(event.target);
   if (event.key === "ArrowDown" || event.key === "ArrowUp") {
