@@ -17,6 +17,11 @@
         <span class="local-tag">Local review workspace</span>
         <a href="../public_explorer/index.html">Public explorer</a>
       </nav>
+      <div class="button-row" aria-label="Workspace tools" role="group">
+        <button id="open-palette" type="button" aria-haspopup="dialog">Commands <kbd aria-hidden="true">Ctrl/⌘ K</kbd></button>
+        <button id="open-shortcuts" type="button" aria-haspopup="dialog">Shortcuts (?)</button>
+        <button id="theme" type="button" aria-pressed="false">Dark theme</button>
+      </div>
     </div>
   </header>
   <main class="wrap" id="main">
@@ -44,20 +49,28 @@
     </section>
     <p id="loading" class="notice" role="status">Loading the sample batch…</p>
     <p id="error" class="notice error" role="alert" hidden></p>
+    <button id="retry-sample" type="button" hidden>Retry loading sample batch</button>
     <p id="empty" class="notice" hidden>No review items. Choose a local batch JSON file to begin.</p>
+    <button id="choose-batch" type="button" hidden>Choose a batch</button>
     <nav id="views" class="view-bar" aria-label="Review views" hidden>
       <button id="review-view" aria-pressed="true" type="button">Review items</button>
       <button id="disagreements-view" aria-pressed="false" type="button">Disagreements</button>
     </nav>
     <section id="review-panel" aria-label="Current item" hidden>
+      <div class="queue-status">
+        <label for="queue-progress" id="queue-count" tabindex="-1">0 / 0 judged</label>
+        <progress id="queue-progress" value="0" max="1"></progress>
+        <span class="hint" id="item-status" role="status"></span>
+      </div>
       <div class="item-nav">
         <div>
           <label for="item-select">Review item</label>
           <select id="item-select"></select>
         </div>
         <div class="button-row">
-          <button id="previous" type="button">Previous item</button>
-          <button id="next" type="button">Next item</button>
+          <button id="previous" type="button" aria-keyshortcuts="P K">Previous item <kbd aria-hidden="true">P / K</kbd></button>
+          <button id="next" type="button" aria-keyshortcuts="N J">Next item <kbd aria-hidden="true">N / J</kbd></button>
+          <button id="skip" type="button" aria-keyshortcuts="S">Skip item <kbd aria-hidden="true">S</kbd></button>
         </div>
       </div>
       <div class="two-columns">
@@ -84,6 +97,7 @@
         <form id="judgment" class="card" aria-labelledby="judgment-heading">
           <p id="reviewer-label" class="eyebrow"></p>
           <h2 id="judgment-heading">Your judgment</h2>
+          <p id="draft-status" class="status-pill" role="status">No draft</p>
           <label for="verdict">Verdict</label>
           <select id="verdict" required>
             <option value="">Choose a verdict</option>
@@ -92,6 +106,7 @@
             <option>Weak / Uncertain</option>
             <option>Not a Link</option>
           </select>
+          <div id="verdict-picks" class="quick-picks" role="group" aria-label="Decision quick picks"></div>
           <label for="confidence">Confidence</label>
           <select id="confidence" required>
             <option value="">Choose a confidence level</option>
@@ -99,12 +114,19 @@
             <option>Medium</option>
             <option>Low</option>
           </select>
+          <div id="confidence-picks" class="quick-picks" role="group" aria-label="Certainty quick picks"></div>
           <label for="rationale">Rationale <span>(optional)</span></label>
           <textarea id="rationale" rows="3" maxlength="4000"></textarea>
-          <button class="primary" type="submit">Save judgment</button>
+          <button class="primary" type="submit" aria-keyshortcuts="Control+Enter Meta+Enter">Save judgment <kbd aria-hidden="true">Ctrl/⌘ Enter</kbd></button>
           <p id="saved" class="hint" role="status"></p>
+          <button id="next-unjudged" class="primary" type="button" hidden>Next unjudged</button>
         </form>
       </div>
+      <details class="card history" id="history">
+        <summary>History</summary>
+        <p id="history-empty" class="hint">No saved judgments for the active reviewer.</p>
+        <ul id="history-list"></ul>
+      </details>
     </section>
     <section id="disagreements-panel" class="card" aria-labelledby="disagreements-heading" hidden>
       <h2 id="disagreements-heading">Disagreements</h2>
@@ -112,10 +134,15 @@
       <p id="no-disagreements" class="hint">No disagreements yet.</p>
       <ul id="disagreement-list"></ul>
     </section>
+    <section class="notice" id="completion" aria-labelledby="completion-heading" hidden>
+      <h2 id="completion-heading">All items judged</h2>
+      <button id="completion-export" type="button">Go to exports</button>
+    </section>
     <section id="exports" class="export-bar" aria-labelledby="export-heading" hidden>
       <div>
         <h2 id="export-heading">Export this batch’s judgments</h2>
         <p class="hint">Includes both reviewers and a verdict disagreement summary.</p>
+        <p id="export-status" class="status-pill" role="status"></p>
       </div>
       <div class="button-row">
         <button id="export-json" type="button">Export JSON</button>
@@ -128,5 +155,22 @@
     <p id="attribution" hidden></p>
     <p>Browser-local storage · No account or upload</p>
   </footer>
+  <dialog id="palette" aria-labelledby="palette-heading">
+    <header class="dialog-header">
+      <h2 id="palette-heading">Commands</h2>
+      <button type="button" data-close>Close commands</button>
+    </header>
+    <label for="command-search">Find an item or action</label>
+    <input id="command-search" type="search" autocomplete="off" autofocus>
+    <p id="command-count" class="hint" role="status"></p>
+    <ul id="command-list" class="command-list"></ul>
+  </dialog>
+  <dialog id="shortcuts" aria-labelledby="shortcuts-heading">
+    <header class="dialog-header">
+      <h2 id="shortcuts-heading">Keyboard shortcuts</h2>
+      <button type="button" data-close autofocus>Close shortcuts</button>
+    </header>
+    <dl id="shortcut-list"></dl>
+  </dialog>
 </body>
 </html>

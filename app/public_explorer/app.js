@@ -5,7 +5,12 @@ const isLoopback = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostnam
 const knownLabel = "Known Link — UBS Benchmark, CC BY-SA 4.0";
 const proposedLabel = "Candidate Link (Proposed — Pending Approval)";
 const approvalStatus = "proposed / pending Greg's approval";
-const state = { publicData: null, references: [], proposed: null, visible: [] };
+const views = { table: "1", chart: "2", sources: "3" };
+const state = { publicData: null, references: [], ranked: [], proposed: null, visible: [], view: "table" };
+const themeKey = "echoes-review-v1-theme";
+const preferredDark = matchMedia("(prefers-color-scheme: dark)");
+let themeChoice;
+let dialogReturnFocus;
 let previewRequest = 0;
 
 function nonempty(value) {
@@ -95,6 +100,71 @@ function renderLinks() {
     return item;
   }));
   for (const format of ["json", "csv"]) $("export-" + format).disabled = !state.visible.length;
+  $("permalink").disabled = !reference;
+  $("clear-search").hidden = !!reference || !state.references.length || state.view !== "table";
+  $("empty-dataset-sources").hidden = !!state.references.length || state.view === "sources";
+}
+
+function selectPassage(reference, focus = false) {
+  if (!state.references.includes(reference)) return;
+  $("search").value = "";
+  renderOptions();
+  $("passage").value = reference;
+  setView("table");
+  if (focus) $("passage").focus();
+}
+
+function renderChart() {
+  $("chart-empty").hidden = !!state.ranked.length;
+  const max = state.ranked[0]?.[1] ?? 1;
+  const reference = $("passage").value;
+  $("chart-list").replaceChildren(...state.ranked.map(([label, count]) => {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    const bar = document.createElement("span");
+    const total = document.createElement("span");
+    button.type = "button";
+    button.className = "chart-row";
+    if (label === reference) button.setAttribute("aria-current", "true");
+    bar.className = "bar";
+    bar.style.setProperty("--bar-width", (100 * count / max) + "%");
+    bar.setAttribute("aria-hidden", "true");
+    total.textContent = count + (count === 1 ? " link" : " links");
+    button.append(label, bar, total);
+    button.addEventListener("click", () => selectPassage(label, true));
+    item.append(button);
+    return item;
+  }));
+}
+
+function setView(view, focus = false) {
+  if (!state.publicData) return;
+  state.view = view;
+  const sources = view === "sources";
+  const table = view === "table";
+  for (const name of Object.keys(views)) $("view-" + name).setAttribute("aria-pressed", String(name === view));
+  $("browse").hidden = sources;
+  $("layout").classList.toggle("sources-layout", sources);
+  $("sources-panel").hidden = !sources;
+  const notes = $("source-notes");
+  const notesParent = sources ? $("sources-panel") : $("layout");
+  if (notes.parentElement !== notesParent) notesParent.append(notes);
+  $("examples").hidden = !table || !state.ranked.length;
+  $("chart-panel").hidden = view !== "chart";
+  $("link-list").hidden = $("result-status").hidden = !table;
+  renderLinks();
+  if (view === "chart") renderChart();
+  if (focus) $("view-" + view).focus();
+}
+
+function renderExamples() {
+  $("example-list").replaceChildren(...state.ranked.slice(0, 3).map(([label]) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.textContent = label;
+    chip.addEventListener("click", () => selectPassage(label));
+    return chip;
+  }));
 }
 
 async function loadPublicLinks() {
@@ -111,10 +181,16 @@ async function loadPublicLinks() {
       throw new Error("Invalid published link data");
     }
     const known = requirePairs(data.known_links);
+    const counts = new Map();
+    for (const { reference_a, reference_b } of known) {
+      for (const reference of [reference_a, reference_b]) {
+        counts.set(reference, (counts.get(reference) ?? 0) + 1);
+      }
+    }
     state.publicData = data;
-    state.references = [...new Set(known.flatMap(({ reference_a, reference_b }) =>
-      [reference_a, reference_b]
-    ))].sort();
+    state.references = [...counts.keys()].sort();
+    state.ranked = state.references.map((reference) => [reference, counts.get(reference)])
+      .sort((a, b) => b[1] - a[1]);
     $("search").disabled = !known.length;
     $("preview").disabled = !known.length;
     $("preview-controls").hidden = !isLoopback;
@@ -124,8 +200,14 @@ async function loadPublicLinks() {
     $("license").href = attribution.license_url;
     $("attribution").hidden = false;
     $("results").hidden = false;
+    $("view-controls").hidden = false;
     renderOptions();
-    renderLinks();
+    renderExamples();
+    const params = new URLSearchParams(location.search);
+    const passage = params.get("passage");
+    const view = params.get("view");
+    if (state.references.includes(passage)) $("passage").value = passage;
+    setView(Object.hasOwn(views, view) ? view : "table");
   } catch {
     $("passage").replaceChildren(new Option("Published links unavailable", ""));
     $("load-error").hidden = false;
@@ -197,14 +279,131 @@ function exportLinks(format) {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showAction("Exported " + format.toUpperCase());
+}
+
+function showAction(message) {
+  $("manual-copy").hidden = true;
+  $("action-status").textContent = message;
+}
+
+async function copyPermalink() {
+  const passage = $("passage").value;
+  if (!state.references.includes(passage)) return;
+  const url = new URL(location.href);
+  url.search = new URLSearchParams({ passage, view: state.view });
+  url.hash = "";
+  history.replaceState(null, "", url);
+  try {
+    await navigator.clipboard.writeText(url.href);
+    showAction("Permalink copied");
+  } catch {
+    showAction("Could not copy automatically. Copy the permalink from the field below.");
+    $("manual-copy").hidden = false;
+    $("permalink-url").value = url.href;
+    $("permalink-url").select();
+    $("permalink-url").focus();
+  }
+}
+
+function applyTheme() {
+  const dark = themeChoice ? themeChoice === "dark" : preferredDark.matches;
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  $("theme").setAttribute("aria-pressed", String(dark));
+}
+
+function showDialog(dialog) {
+  dialogReturnFocus = document.activeElement;
+  dialog.showModal();
+}
+
+function closeDialog(dialog) {
+  dialog.close();
+  dialogReturnFocus?.focus();
+}
+
+const shortcutRows = [
+  ["Table view", views.table], ["Chart view", views.chart], ["Sources tab", views.sources],
+  ["Open commands", "Ctrl/⌘ K"], ["Open keyboard shortcuts", "?"],
+  ["Move through command results", "↑ / ↓"], ["Run a command", "Enter"], ["Close a dialog", "Esc"],
+];
+
+function makeKey(label) {
+  const key = document.createElement("kbd");
+  key.textContent = label;
+  return key;
+}
+
+function matchCommand(label, query) {
+  const text = label.toLowerCase();
+  return query.every((word) => {
+    let offset = 0;
+    for (const character of word) {
+      offset = text.indexOf(character, offset) + 1;
+      if (!offset) return false;
+    }
+    return true;
+  });
+}
+
+function renderCommands() {
+  const loaded = !!state.publicData;
+  const hasLinks = !!state.visible.length;
+  const actions = [
+    ["Table view", views.table, loaded, () => setView("table", true)],
+    ["Chart view", views.chart, loaded, () => setView("chart", true)],
+    ["Sources tab", views.sources, loaded, () => setView("sources", true)],
+    ["Copy permalink", "Enter", !$("permalink").disabled && loaded, copyPermalink],
+    ["Export CSV", "Enter", hasLinks, () => exportLinks("csv")],
+    ["Export JSON", "Enter", hasLinks, () => exportLinks("json")],
+    ["Toggle theme", "Enter", true, () => $("theme").click()],
+    ["Shortcuts", "?", true, () => showDialog($("shortcuts"))],
+    ...state.references.map((reference) => [reference, "Enter", true, () => selectPassage(reference, true)]),
+  ];
+  const query = normalize($("command-search").value).split(" ");
+  const rows = actions.filter(([label]) => matchCommand(label, query)).map(([label, key, enabled, run]) => {
+    const row = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.disabled = !enabled;
+    button.append(label, makeKey(key));
+    button.addEventListener("click", () => {
+      closeDialog($("palette"));
+      run();
+    });
+    row.append(button);
+    return row;
+  });
+  $("command-count").textContent = rows.length ? rows.length + " matching commands" : "No matching commands";
+  $("command-list").replaceChildren(...rows);
+}
+
+function openPalette() {
+  $("command-search").value = "";
+  renderCommands();
+  showDialog($("palette"));
 }
 
 function showOffline() {
   $("offline").hidden = navigator.onLine;
 }
 
-$("search").addEventListener("input", () => { renderOptions(); renderLinks(); });
-$("passage").addEventListener("change", renderLinks);
+function updatePassage() {
+  renderLinks();
+  if (state.view === "chart") renderChart();
+}
+
+$("search").addEventListener("input", () => { renderOptions(); updatePassage(); });
+$("passage").addEventListener("change", updatePassage);
+$("clear-search").addEventListener("click", () => {
+  $("search").value = "";
+  renderOptions();
+  updatePassage();
+  $("search").focus();
+});
+for (const view of Object.keys(views)) $("view-" + view).addEventListener("click", () => setView(view));
+$("empty-dataset-sources").addEventListener("click", () => setView("sources", true));
+$("permalink").addEventListener("click", copyPermalink);
 $("preview").addEventListener("change", changePreview);
 $("retry").addEventListener("click", loadPublicLinks);
 $("export-json").addEventListener("click", () => exportLinks("json"));
@@ -214,3 +413,70 @@ window.addEventListener("offline", showOffline);
 $("preview").checked = false;
 showOffline();
 void loadPublicLinks();
+
+try {
+  const stored = localStorage.getItem(themeKey);
+  if (stored === "dark" || stored === "light") themeChoice = stored;
+} catch {}
+applyTheme();
+preferredDark.addEventListener("change", applyTheme);
+$("theme").addEventListener("click", () => {
+  themeChoice = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  applyTheme();
+  try {
+    localStorage.setItem(themeKey, themeChoice);
+  } catch {}
+});
+
+for (const dialog of [$("palette"), $("shortcuts")]) {
+  dialog.querySelector("[data-close]").addEventListener("click", () => closeDialog(dialog));
+  const dismiss = (event) => {
+    event.preventDefault();
+    closeDialog(dialog);
+  };
+  dialog.addEventListener("keydown", (event) => { if (event.key === "Escape") dismiss(event); });
+  dialog.addEventListener("cancel", dismiss);
+}
+for (const [label, shortcut] of shortcutRows) {
+  const term = document.createElement("dt");
+  term.textContent = label;
+  const description = document.createElement("dd");
+  description.append(makeKey(shortcut));
+  $("shortcut-list").append(term, description);
+}
+$("open-palette").addEventListener("click", openPalette);
+$("open-shortcuts").addEventListener("click", () => showDialog($("shortcuts")));
+$("command-search").addEventListener("input", renderCommands);
+$("palette").addEventListener("keydown", (event) => {
+  const buttons = [...$("command-list").querySelectorAll("button:not(:disabled)")];
+  const index = buttons.indexOf(event.target);
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    if (event.target !== $("command-search") && index < 0) return;
+    event.preventDefault();
+    const next = event.key === "ArrowDown" ? index + 1 : index === -1 ? buttons.length - 1 : index - 1;
+    (buttons[next] ?? $("command-search")).focus();
+  } else if (event.key === "Enter" && event.target === $("command-search") && buttons.length) {
+    event.preventDefault();
+    buttons[0].click();
+  }
+});
+document.addEventListener("keydown", (event) => {
+  if (event.defaultPrevented || event.isComposing || event.repeat || event.altKey || document.querySelector("dialog[open]")) return;
+  if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === "k") {
+    event.preventDefault();
+    openPalette();
+    return;
+  }
+  if (event.ctrlKey || event.metaKey || (event.target instanceof HTMLElement &&
+      (event.target.matches("input, textarea, select") || event.target.isContentEditable))) return;
+  if (event.key === "?") {
+    event.preventDefault();
+    showDialog($("shortcuts"));
+  } else {
+    const view = Object.keys(views).find((name) => views[name] === event.key);
+    if (view && state.publicData) {
+      event.preventDefault();
+      setView(view, true);
+    }
+  }
+});
