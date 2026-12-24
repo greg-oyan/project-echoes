@@ -99,7 +99,7 @@ function renderLinks() {
     }
     return item;
   }));
-  for (const format of ["json", "csv"]) $("export-" + format).disabled = !state.visible.length;
+  for (const format of ["json", "csv"]) $("export-" + format).disabled = !canExport();
   $("permalink").disabled = !reference;
   $("clear-search").hidden = !!reference || !state.references.length || state.view !== "table";
   $("empty-dataset-sources").hidden = !!state.references.length || state.view === "sources";
@@ -260,8 +260,12 @@ function csv(data) {
   return [fields.map(csvCell).join(","), ...rows].join("\r\n") + "\r\n";
 }
 
+function canExport() {
+  return state.view === "table" && state.visible.length > 0;
+}
+
 function exportLinks(format) {
-  if (!state.visible.length) return;
+  if (!canExport()) return;
   const preview = state.visible.some((row) => !row.published);
   const data = {
     schema_version: "echoes-explorer-export-v1",
@@ -348,14 +352,14 @@ function matchCommand(label, query) {
 
 function renderCommands() {
   const loaded = !!state.publicData;
-  const hasLinks = !!state.visible.length;
+  const exportable = canExport();
   const actions = [
     ["Table view", views.table, loaded, () => setView("table", true)],
     ["Chart view", views.chart, loaded, () => setView("chart", true)],
     ["Sources tab", views.sources, loaded, () => setView("sources", true)],
     ["Copy permalink", "Enter", !$("permalink").disabled && loaded, copyPermalink],
-    ["Export CSV", "Enter", hasLinks, () => exportLinks("csv")],
-    ["Export JSON", "Enter", hasLinks, () => exportLinks("json")],
+    ["Export CSV", "Enter", exportable, () => exportLinks("csv")],
+    ["Export JSON", "Enter", exportable, () => exportLinks("json")],
     ["Toggle theme", "Enter", true, () => $("theme").click()],
     ["Shortcuts", "?", true, () => showDialog($("shortcuts"))],
     ...state.references.map((reference) => [reference, "Enter", true, () => selectPassage(reference, true)]),

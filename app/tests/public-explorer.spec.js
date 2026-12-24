@@ -241,6 +241,28 @@ const ranked = Object.entries(published.known_links.reduce((counts, { reference_
   return counts;
 }, {})).sort(([a, aCount], [b, bCount]) => bCount - aCount || (a < b ? -1 : 1));
 
+test("only allows exports from the visible Table links", async ({ page }) => {
+  await openExplorer(page);
+  await page.getByRole("checkbox", { name: "Preview proposed candidates locally" }).check();
+  await expect(page.getByText(candidateLabel, { exact: true }).first()).toBeVisible();
+  for (const view of ["Chart", "Sources", "Table"]) {
+    await page.getByRole("button", { name: view, exact: true }).click();
+    for (const format of ["csv", "json"]) {
+      const button = expect(page.locator("#export-" + format));
+      if (view === "Table") await button.toBeEnabled();
+      else await button.toBeDisabled();
+    }
+    await page.keyboard.press("Control+k");
+    const palette = page.getByRole("dialog", { name: "Commands" });
+    for (const format of ["CSV", "JSON"]) {
+      const action = expect(palette.getByRole("button", { name: "Export " + format + " Enter", exact: true }));
+      if (view === "Table") await action.toBeEnabled();
+      else await action.toBeDisabled();
+    }
+    await page.keyboard.press("Escape");
+  }
+});
+
 for (const width of [1440, 390]) {
   test("explores published examples, chart counts, and licensing at " + width + "px", async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
