@@ -10,7 +10,7 @@ const TYPES = {
   known_control: "Known control",
   random_pair: "Random pair",
 };
-const state = { batch: null, index: 0, reviewer: "A", view: "review", judgments: new Map() };
+const state = { batch: null, index: 0, reviewer: "A", view: "review", judgments: new Map(), drafts: new Map() };
 let loadSequence = 0;
 
 function showError(message) {
@@ -45,6 +45,7 @@ function validateBatch(batch) {
         !validPassage(source) || !validPassage(target) ||
         !evidence || !validList(evidence.shared_lemmas) || !validList(evidence.features) ||
         !validText(evidence.notes) || !reveal || !Object.hasOwn(TYPES, reveal.type) ||
+        (reveal.detector_families !== undefined && !validList(reveal.detector_families)) ||
         !(reveal.rank === null || (Number.isSafeInteger(reveal.rank) && reveal.rank > 0)) ||
         !(reveal.score === null || Number.isFinite(reveal.score))) {
       throw new Error("Invalid batch item");
@@ -60,6 +61,18 @@ function judgmentKey(item, reviewer) {
 
 function judgmentFor(item, reviewer) {
   return state.judgments.get(judgmentKey(item, reviewer));
+}
+
+function draftKey(item, reviewer) {
+  return JSON.stringify([state.batch.batch_id, item.id, reviewer]);
+}
+
+function formValues() {
+  return {
+    verdict: $("verdict").value,
+    confidence: $("confidence").value,
+    rationale: $("rationale").value,
+  };
 }
 
 function storageKey() {
@@ -154,14 +167,16 @@ function renderReview(item) {
   results.hidden = !saved;
   $("blind-status").hidden = !!saved;
   if (saved) {
-    const { type, rank, score } = item.reveal;
+    const { type, rank, score, detector_families = [] } = item.reveal;
     addDetail(results, "Item type", TYPES[type] + (type === "tier_a_candidate" && state.batch.is_sample ? " (sample placeholder)" : ""));
     addDetail(results, "Machine rank", rank === null ? "Not ranked" : String(rank));
     addDetail(results, "Machine score", score === null ? "Not scored" : String(score));
+    addDetail(results, "Detector families", detector_families.join(", "));
   }
   $("reviewer-label").textContent = "Reviewer " + state.reviewer;
+  const values = saved ?? state.drafts.get(draftKey(item, state.reviewer));
   for (const field of ["verdict", "confidence", "rationale"]) {
-    $(field).value = saved?.[field] ?? "";
+    $(field).value = values?.[field] ?? "";
     $(field).disabled = !!saved;
   }
   $("judgment").querySelector("button").disabled = !!saved;
@@ -288,14 +303,18 @@ function download(ext, mime, content) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+$("judgment").addEventListener("input", () => {
+  const item = state.batch?.items[state.index];
+  if (item && !judgmentFor(item, state.reviewer)) {
+    state.drafts.set(draftKey(item, state.reviewer), formValues());
+  }
+});
+
 $("judgment").addEventListener("submit", (event) => {
   event.preventDefault();
   const item = state.batch.items[state.index];
-  const entry = {
-    verdict: $("verdict").value,
-    confidence: $("confidence").value,
-    rationale: $("rationale").value.trim(),
-  };
+  const entry = formValues();
+  entry.rationale = entry.rationale.trim();
   if (!validJudgment(entry) || judgmentFor(item, state.reviewer)) return;
   const key = judgmentKey(item, state.reviewer);
   try {
@@ -304,6 +323,7 @@ $("judgment").addEventListener("submit", (event) => {
       ...saved,
       [key]: validJudgment(saved[key]) ? saved[key] : entry,
     }));
+    state.drafts.delete(draftKey(item, state.reviewer));
     showError("");
     loadJudgments();
     render();

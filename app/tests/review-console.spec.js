@@ -95,6 +95,57 @@ test("independent reviewers judge blind, see disagreements and export both forma
   await expect(page.getByLabel("Verdict")).toHaveValue("Clear Echo / Quotation");
 });
 
+test("keeps unsaved drafts separate by reviewer and item until they are saved", async ({ page }) => {
+  await openSample(page);
+  const verdict = page.getByLabel("Verdict");
+  const confidence = page.getByLabel("Confidence");
+  const rationale = page.getByLabel("Rationale");
+  const reviewer = page.getByLabel("Active reviewer");
+  const disagreements = page.getByRole("button", { name: "Disagreements" });
+  const review = page.getByRole("button", { name: "Review items" });
+  await verdict.selectOption("Plausible Allusion");
+  await confidence.selectOption("Medium");
+  await rationale.fill("  Draft rationale  ");
+  await disagreements.click();
+  await review.click();
+  await expect(verdict).toHaveValue("Plausible Allusion");
+  await expect(confidence).toHaveValue("Medium");
+  await expect(rationale).toHaveValue("  Draft rationale  ");
+
+  await reviewer.selectOption("B");
+  await expect(verdict).toHaveValue("");
+  await expect(confidence).toHaveValue("");
+  await expect(rationale).toHaveValue("");
+  await rationale.fill("Separate reviewer draft");
+  await reviewer.selectOption("A");
+  await page.getByRole("button", { name: "Next item" }).click();
+  await expect(rationale).toHaveValue("");
+  await page.getByRole("button", { name: "Previous item" }).click();
+  await expect(rationale).toHaveValue("  Draft rationale  ");
+
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (...args) {
+      Storage.prototype.setItem = original;
+      throw new Error("Simulated storage write failure");
+    };
+  });
+  const save = page.getByRole("button", { name: "Save judgment" });
+  await save.click();
+  await expect(page.getByRole("alert")).toContainText("Judgment could not be saved");
+  await disagreements.click();
+  await review.click();
+  await expect(rationale).toHaveValue("  Draft rationale  ");
+  await expect(page.locator("#machine-results")).toBeEmpty();
+  await save.click();
+  await expect(save).toBeDisabled();
+  await expect(rationale).toHaveValue("Draft rationale");
+  await reviewer.selectOption("B");
+  await expect(rationale).toHaveValue("Separate reviewer draft");
+  await page.reload();
+  await expect(rationale).toHaveValue("");
+});
+
 function importBatch(page, batch) {
   return page.getByLabel("Load local batch (JSON)").setInputFiles({
     name: "local-review.json",
@@ -125,7 +176,7 @@ test("handles loading, local offline import, malformed files, and empty batches"
     source: { reference: "Local test reference A", text: "Local test content — not a scripture quotation." },
     target: { reference: "Local test reference B", text: "" },
     evidence: { shared_lemmas: ["Test lemma"], features: ["Test feature"], notes: "Local evidence note" },
-    reveal: { ...candidate.reveal, rank: 10, score: 0.42 },
+    reveal: { ...candidate.reveal, rank: 10, score: 0.42, detector_families: ["Test detector family"] },
   };
   const local = { ...sample, batch_id: "local-test", is_sample: false, items: [item] };
   await importBatch(page, local);
@@ -135,9 +186,12 @@ test("handles loading, local offline import, malformed files, and empty batches"
   await expect(page.getByText("Test lemma", { exact: true })).toBeVisible();
   await expect(page.getByText("Test feature", { exact: true })).toBeVisible();
   await expect(page.getByText("Local evidence note", { exact: true })).toBeVisible();
+  await expect(page.getByText("Test detector family", { exact: true })).toHaveCount(0);
   await expect(page.locator("#machine-results")).toBeEmpty();
   await judge(page, "Weak / Uncertain", "Low", "");
   await expect(page.getByText("0.42", { exact: true })).toBeVisible();
+  await expect(page.locator("#machine-results")).toContainText("Test detector family");
+  await expect(page.locator("#evidence")).not.toContainText("Test detector family");
   await importBatch(page, { ...local, batch_id: "empty-test", items: [] });
   await expect(page.getByText(/^No review items\./)).toBeVisible();
   await expect(page.getByRole("button", { name: "Export JSON" })).toBeHidden();

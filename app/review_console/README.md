@@ -24,7 +24,9 @@ configured.
 Select **Reviewer A** or **Reviewer B**, choose an item, compare the passages
 and evidence, and save a verdict and confidence. The reviewer may add a
 rationale. The first saved judgment is locked so a revealed machine result
-cannot influence a subsequent edit. Switch reviewers to record the independent
+cannot influence a subsequent edit. Unsaved drafts stay in memory as you
+switch items, reviewers, or views, but are lost when you reload the page.
+Switch reviewers to record the independent
 second judgment. **Disagreements** shows pairs where both saved different
 verdicts, with both judgments side by side. **Export JSON** and **Export CSV**
 download the current batch's judgments and verdict disagreements. JSON
@@ -60,8 +62,10 @@ references and detector families but not full text or trace excerpts.
 To display additional approved material, supply it in a **local copy**
 of the same ledger joined by candidate identity: optional
 `passage_a_original_text`, `passage_b_original_text`, `shared_lemmas`,
-`shared_features`, and `evidence_notes`. Lemmas/features are JSON arrays of
-strings or single strings, with detector families used as a fallback.
+`shared_features`, and `evidence_notes`. Lemmas/features accept arrays of
+strings, JSON-encoded arrays in CSV, or single strings. Detector families
+appear only after a judgment is saved. Regenerate older batches before a
+blind review if they used detector families as a fallback for shared features.
 Leave text blank for reference-only review; do not invent text or include
 licensed material in Git or public exports. Keep labels, machine results,
 and knownness out of the evidence notes to preserve blinding.
