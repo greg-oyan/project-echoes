@@ -57,4 +57,4 @@ Tier A candidates met statistical criteria; Tier B candidates are exploratory. N
 
 The operational history includes the detailed CLI workflows.
 
-Project contributor: [Greg Oyan](https://greg-oyan.github.io/) · [Citation](CITATION.cff). The repository's software and documentation license is [pending](LICENSE).
+Created by: [Greg Oyan](https://greg-oyan.github.io/) · [Citation](CITATION.cff). The repository's software and documentation license is [pending](LICENSE).
