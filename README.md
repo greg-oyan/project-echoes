@@ -1,70 +1,60 @@
 # Project Echoes
 
-Project contributor [Greg Oyan](https://greg-oyan.github.io/) · [Citation](CITATION.cff)
+A research toolkit that compares Bible passages in Hebrew, Aramaic and Greek to find possible connections between them.
 
-Project Echoes is a research toolkit for comparing Bible passages in Hebrew,
-Aramaic, and Greek. It checks whether its methods can recover known links
-between passages, then identifies other pairs for people to review. It records
-the evidence behind each candidate so a reviewer can check why it appeared.
+**Project page:** https://greg-oyan.github.io/projects/project-echoes/
 
-It is for biblical studies researchers, reviewers, and developers who want to
-inspect or reproduce the methods. It runs from the command line.
+![Project Echoes Public Explorer running locally](docs/public-explorer-screenshot.png)
 
-## Requirements and setup
+## What it does
 
-Open a terminal in the repository. You need Git and
-[`uv`](https://docs.astral.sh/uv/), which can install Python 3.12 for you.
+- Compares passages in Hebrew, Aramaic and Greek using preregistered methods.
+- Tests the methods first on connections scholars already know.
+- Records the shared textual evidence behind each candidate.
+- Includes two local browser tools: the [Public Explorer](app/public_explorer/) for known reference pairs and the [Review Console](app/review_console/) for reviewing candidate pairs.
+
+## Why it matters
+
+It was tested first on connections scholars already know, with its settings fixed in advance, so its suggestions can be checked. The computing is finished. Expert review of the results is not, and no new discovery is claimed.
+
+## Status
+
+The completed `final-discovery-v1` run is frozen. The command-line toolkit and both local browser tools work. The quality gate passed 1,212 tests without local corpus data.
+
+Expert human review is incomplete. The full corpus and private research outputs are not included in this checkout. The browser tools run locally and have no hosted deployment.
+
+## Run it locally
+
+From the repository root, use [uv](https://docs.astral.sh/uv/) to set up the command-line toolkit and run its checks:
 
 ```bash
 uv sync --locked
 uv run echoes --help
 uv run echoes list-sources
+make quality
 ```
 
-Listing sources reads the catalog; it does not download any texts. To work
-with the full corpus, follow the approved local acquisition and validation
-steps in the [operational history](docs/operational-history.md).
-
-## Quality gate
-
-Use these checks to test the code and build the package. The normal test suite
-does not require a local copy of the full corpus.
+To open the browser tools, start a local server from the repository root:
 
 ```bash
-make quality
-uv build
-uv --preview-features audit-command audit --locked --no-dev --no-group models
+python3 -m http.server 4173 --bind 127.0.0.1 --directory app
 ```
 
-The audit checks core production dependencies. It does not cover development
-tools or the separately pinned research model runtime.
+Open the [Public Explorer](http://127.0.0.1:4173/public_explorer/) or [Review Console](http://127.0.0.1:4173/review_console/).
 
-## Limits
+## Limits, credits and license
 
-- The completed `final-discovery-v1` run is frozen. Its settings, scores, and
-  thresholds are not changed by maintenance to the tooling or documentation.
-- The full corpus and private research outputs are not included in this
-  checkout. Corpus workflows require approved source files acquired locally.
-- The run's Tier A candidates met statistical criteria. Its Tier B candidates
-  are exploratory. Human review is incomplete; neither tier establishes
-  novelty, literary dependence, or authorial intent.
-- Permission to access or process a source is not permission to publish it.
-  Follow the source-specific terms and keep restricted data and private
-  results out of Git. The repository's software and documentation license is
-  still pending.
+Tier A candidates met statistical criteria; Tier B candidates are exploratory. Neither tier establishes novelty, literary dependence, or authorial intent. Follow the source-specific terms: permission to process a source is not permission to publish it.
 
-## Governing documents
+[Master plan](docs/master-plan.md) · [Data licensing](docs/data-licensing.md) · [Limitations](docs/limitations.md) · [Operational history](docs/operational-history.md) · [Previous README](docs/readme-archive.md)
 
-- [Master plan](docs/master-plan.md) — research scope and acceptance criteria.
-- [Data licensing](docs/data-licensing.md) — what can be processed or shared.
-- [Limitations](docs/limitations.md) — what the results can and cannot show.
-- [Operational history](docs/operational-history.md) — milestones, closeout records, and detailed commands.
+<a name="governance-validation"></a>
+<a name="macula-hebrew-workflow"></a>
+<a name="passage-workflow"></a>
+<a name="known-link-benchmark-workflow"></a>
+<a name="run-manifests"></a>
+<a name="data-policy"></a>
 
-For the detailed CLI workflows, see:
+The operational history includes the detailed CLI workflows.
 
-- <a name="governance-validation"></a>[Governance validation](docs/operational-history.md#governance-validation)
-- <a name="macula-hebrew-workflow"></a>[MACULA Hebrew workflow](docs/operational-history.md#macula-hebrew-workflow)
-- <a name="passage-workflow"></a>[Passage workflow](docs/operational-history.md#passage-workflow)
-- <a name="known-link-benchmark-workflow"></a>[Known-link benchmark workflow](docs/operational-history.md#known-link-benchmark-workflow)
-- <a name="run-manifests"></a>[Run manifests](docs/operational-history.md#run-manifests)
-- <a name="data-policy"></a>[Data policy](docs/operational-history.md#data-policy)
+Project contributor: [Greg Oyan](https://greg-oyan.github.io/) · [Citation](CITATION.cff). The repository's software and documentation license is [pending](LICENSE).
