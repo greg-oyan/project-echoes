@@ -78,6 +78,17 @@ test("leads on to each verse's own page, under its English number", async ({ pag
   }
 });
 
+test("takes a verse, a bad reference or a word typed on the front page to the lookup", async ({ page }) => {
+  for (const [typed, heading, hash] of [["john 3 16", "John 3:16", "#JHN.3.16"], ["John 99", "Luke 1:53", "#LUK.1.53"], ["living water", "“living water”", "#find=living+water"], ["", "Luke 1:53", ""]]) {
+    await open(page);
+    await page.getByRole("searchbox", { name: "A verse, a chapter or a word" }).fill(typed);
+    await page.getByRole("button", { name: "Look it up" }).click();
+    await expect(page.locator("#page h1")).toHaveText(heading);
+    expect(new URL(page.url()).hash).toBe(hash);
+    await expect(page.locator("#oops")).toHaveText(typed === "John 99" ? "John has 21 chapters." : "");
+  }
+});
+
 test("on a phone, tapping a result brings its verses into view", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -90,7 +101,7 @@ test("on a phone, tapping a result brings its verses into view", async ({ page }
 
 test("searches by verse, book and word, and filters by refrain", async ({ page }) => {
   const errors = await open(page, "#explore");
-  const query = page.getByRole("searchbox"), count = page.locator("#count");
+  const query = page.getByRole("searchbox", { name: "Search by verse" }), count = page.locator("#count");
   await expect(count).toHaveText("2,060 pairs, strongest first");
   await query.fill("Jonah 1:1");
   await expect(page.locator("#results strong").first()).toContainText("Jonah 1:1");
@@ -145,7 +156,7 @@ test("still shows every pair when the drawing can't run", async ({ page }) => {
 test("the listed pairs can be downloaded, and a pair's link copied", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: site });
   await open(page, "#explore");
-  await page.getByRole("searchbox").fill("Jonah");
+  await page.getByRole("searchbox", { name: "Search by verse" }).fill("Jonah");
   const [count] = (await page.locator("#count").textContent()).split(" ");
   const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download" }).click()]);
   expect(file.suggestedFilename()).toBe(`project-echoes-${count}-pairs.csv`);

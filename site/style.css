@@ -84,6 +84,10 @@ main a, main button, main input, main select, main summary, main .text, .finder,
 .flat #stage, .flat #labels { display: none; }
 .failed .explore { display: none; }
 
+.try { display: flex; gap: 0.5rem; max-width: 26rem; margin-top: 0.5rem; }
+.try input { flex: 1; min-width: 0; min-height: 3rem; padding: 0 0.9rem; border: 1px solid #55535f; border-radius: 6px; background: var(--raised); }
+.try input::placeholder { color: #a9a3a6; opacity: 1; }
+.try .button { border: 0; white-space: nowrap; }
 @media (max-width: 860px) {
   .step { min-height: 125svh; }
   .step .text, .hero .text, .refrain .text, .gems .text { width: 100%; min-height: 100svh; justify-content: flex-end; padding-bottom: 2.25rem; gap: 0.85rem; background: linear-gradient(transparent 38%, color-mix(in srgb, var(--ink) 92%, transparent) 62%); }

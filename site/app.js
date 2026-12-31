@@ -259,6 +259,12 @@ function chooseLead(k, byHand) {
 }
 chooseLead(0);
 
+$('#try').onsubmit = (event) => {
+  event.preventDefault();
+  const typed = $('#verse').value.trim();
+  location.href = `verse/${typed ? `#find=${encodeURIComponent(typed).replace(/%20/g, '+')}` : ''}`;
+};
+
 /* ---------- Explorer ---------- */
 const plain = (text) => text.toLowerCase().replace(/[’‘']/g, "'").replace(/[“”"]/g, '').replace(/\bpsalms\b/g, 'psalm');
 const haystack = pairs.map(([a, b]) => plain([a, b].map((v) => `${label(v)} ${refs[v].code} ${verses[v].e}`).join(' ')));

@@ -138,6 +138,14 @@ test("puts forward the quotations its own search missed", async ({ page }) => {
   await expect(missed).toHaveAttribute("open", "");
   await expect(missed.locator("li").first()).toContainText("Psalm 22:1");
   await expect(missed.locator("li").first()).toContainText("why hast thou forsaken me?");
+  await open(page, "#REV.4.8");
+  await expect(missed.locator("li").first()).toContainText("Isaiah 6:3");
+  await expect(missed.locator("li").first()).toContainText("Holy, holy, holy");
+  const quiet = data("ROM/1.json").v.findIndex((verse) => verse.k && !verse.k.some(([, , , works, quoted]) => quoted || works.length >= 5)) + 1;
+  await open(page, `#ROM.1.${quiet}`);
+  await expect(missed).not.toHaveAttribute("open", "");
+  await missed.locator("summary").click();
+  await expect(missed.locator(".english").first()).not.toHaveText("…");
   await open(page, "#PSA.22.1");
   await expect(page.locator("#page")).toContainText("No verse in the New Testament has this one among its ten closest.");
   await expect(missed.locator("li").first()).toContainText("My God, my God, why have you forsaken me?");

@@ -282,8 +282,8 @@ function known(ref, verse, old, shown) {
     list.append(el('li', {}, el('h3', {}, link(to, name(to, more)), el('small', { className: quoted ? 'quoted' : '' }, facts[0].toUpperCase() + facts.slice(1))), text));
   }
   box.append(list);
-  // Nobody should have to go looking for a quotation that the search missed.
-  box.open = !shown || verse.k.some((link) => link[4]);
+  // Nobody should have to go looking for a quotation, or a link many works cite, that the search missed.
+  box.open = !shown || verse.k.some(([, , , by, quoted]) => quoted || by.length >= 5);
   box.ontoggle = () => {
     if (!box.open) return;
     for (const text of box.querySelectorAll('.english')) {
@@ -533,7 +533,16 @@ function go(target, options) {
 function fromHash() {
   if (location.hash === '#finds') return 'finds';
   const words = location.hash.match(/^#find=(.+)$/), ref = location.hash.match(/^#([A-Z\d]{3})\.(\d+)(?:\.(\d+))?$/);
-  if (words) { try { return `find=${decodeURIComponent(words[1].replace(/\+/g, ' '))}`; } catch { return START; } }
+  if (words) {
+    let typed;
+    try { typed = decodeURIComponent(words[1].replace(/\+/g, ' ')); } catch { return START; }
+    // The front page sends whatever was typed there, which may be a reference.
+    const place = read(typed), { ref: found, oops } = place ? check(place) : {};
+    if (!place) return `find=${typed}`;
+    if (oops) $('#oops').textContent = oops;
+    history.replaceState(null, '', `#${found || START}`);
+    return found || START;
+  }
   if (!ref || !place.has(ref[1])) return START;
   const { ref: found, oops } = check({ book: ref[1], chapter: Number(ref[2]), verse: Number(ref[3]) || null });
   if (oops) $('#oops').textContent = oops;
