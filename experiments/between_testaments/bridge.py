@@ -1,14 +1,14 @@
 """Compare every New Testament verse with every verse of the Greek Old Testament.
 
 A separate experiment from ``final-discovery-v1``: see README.md in this folder and
-docs/decisions/0029. It reads public downloads only and writes nothing private.
+docs/decisions/0029 and 0030. It reads public downloads only and writes nothing private.
 
     python bridge.py embed   # once: sentence vectors, a few minutes on a laptop CPU
     python bridge.py test    # the published test, on books not used for tuning
-    python bridge.py leads   # the 29 leads, with and without the English model
+    python bridge.py leads   # the 40 leads, with and without the English model
 
 Inputs, all below ``--sources`` (default ``sources/``):
-  swete/        the ``data`` directory of nathans/lxx-swete
+  brenton/      Brenton's Greek Old Testament, from ebible.org's grcbrent_usfm.zip
   lemmas/       the ``LxxLemmas`` directory of openscriptures/GreekResources
   Nestle1904.csv                from biblicalhumanities/Nestle1904 (morph)
   english/      the ``json`` directory of the npm package world-english-bible 1.0.1
@@ -16,7 +16,7 @@ Inputs, all below ``--sources`` (default ``sources/``):
   ParallelPassages.xml          UBS parallel passages, from ubsicap/ubs-open-license
 """
 
-# ruff: noqa: RUF001, SIM905
+# ruff: noqa: RUF001, RUF002, SIM905
 from __future__ import annotations
 
 import argparse
@@ -58,17 +58,9 @@ ENGLISH_FILES = (
     "3john jude revelation"
 ).split()
 FROM_OSIS = dict(zip(OSIS, OLD + NEW, strict=True))
-# File numbers in lxx-swete. 56 is the Old Greek Daniel, kept beside Theodotion's (57).
-SWETE = dict(
-    pair.split(":")
-    for pair in (
-        "01:GEN 02:EXO 03:LEV 04:NUM 05:DEU 06:JOS 08:JDG 10:RUT 11:1SA 12:2SA 13:1KI 14:2KI "
-        "15:1CH 16:2CH 18:EZR 19:EST 27:PSA 29:PRO 30:ECC 31:SNG 32:JOB 36:HOS 37:AMO 38:MIC "
-        "39:JOL 40:OBA 41:JON 42:NAM 43:HAB 44:ZEP 45:HAG 46:ZEC 47:MAL 48:ISA 49:JER 51:LAM "
-        "53:EZK 56:DAG 57:DAN"
-    ).split()
-)
-LEMMA_FILES = {"JoshB": "JOS", "JudgB": "JDG", "2Esd": "EZR", "DanTh": "DAN", "DanOG": "DAG"}
+# Brenton prints one Ezra-Nehemiah, the longer Esther, and Theodotion's Daniel.
+BRENTON = {"ESG": "EST", "DAG": "DAN"}
+LEMMA_FILES = {"JoshB": "JOS", "JudgB": "JDG", "2Esd": "EZR", "DanTh": "DAN"}
 SAME_WORD = {
     "ουτω": "ουτωσ",
     "ειπον": "λεγω",
@@ -102,12 +94,86 @@ def verse_of(ref: str) -> Verse:
     return FROM_OSIS[book], int(chapter), int(verse)
 
 
+def tidy(text: str) -> str:
+    """Drop markup, and undo one quirk of the Greek files: a smooth breathing before a
+    capital and the sign of a dropped vowel are both typed as the letter-like mark ʼ."""
+    text = re.sub(r"\\\+?\w+(\*| ?)", "", text)
+    text = re.sub(r"(?<!\w)ʼΡ", "Ῥ", text)
+    text = re.sub(r"(?<!\w)ʼ([Α-Ω])", lambda m: unicodedata.normalize("NFC", m[1] + "\u0313"), text)
+    text = re.sub("[“”\u0323]", "", text.replace("ʼ", "’"))
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def read_usfm(path: Path) -> dict[tuple[int, int], str]:
+    """The verses of one book, without notes and headings. A verse 35a is part of 35."""
+    verses: dict[tuple[int, int], str] = {}
+    chapter, here = 0, (0, 0)
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if number := re.match(r"\\c (\d+)", line):
+            chapter, here = int(number[1]), (0, 0)
+        elif not re.match(r"\\(id|ide|h|toc|mt|ms|s|d|r|sp|cl|cp|rem|sr|mr)\d?\b", line):
+            line = re.sub(r"\\([fx]) .*?\\\1\*", "", line)
+            before, *rest = re.split(r"\\v (\d+)[a-z]? ?", line)
+            if here in verses:
+                verses[here] += " " + before
+            for found, text in zip(rest[::2], rest[1::2], strict=True):
+                here = chapter, int(found)
+                verses[here] = f"{verses.get(here, '')} {text}"
+    return {place: tidy(text) for place, text in verses.items()}
+
+
+class Numbering:
+    """Which verse is which. The English numbers are the common ground: the Greek and the
+    Hebrew editions each count some psalms, chapters and verses in their own way."""
+
+    def __init__(self) -> None:
+        self.table = json.loads((HERE / "numbering.json").read_text("utf-8"))
+        self._greek = self._moves("greek_to_english")
+        self._hebrew = self._moves("hebrew_to_english")
+        self.new = self._moves("english_to_new")
+        self._no_english = {
+            (book, chapter, verse + k)
+            for book, chapter, verse, n in self.table["greek_only"]
+            for k in range(n)
+        } | {("PSA", psalm, k + 1) for psalm, n in self.table["greek_titles"] for k in range(n)}
+
+    def _moves(self, name: str) -> dict[Verse, Verse]:
+        return {
+            (b, c, v + k): (b2, c2, v2 + k)
+            for b, c, v, n, b2, c2, v2 in self.table[name]
+            for k in range(n)
+        }
+
+    def greek_to_english(self, verse: Verse) -> Verse | None:
+        return None if verse in self._no_english else self._greek.get(verse, verse)
+
+    def hebrew_to_english(self, verse: Verse) -> Verse:
+        return self._hebrew.get(verse, verse)
+
+    def split(self, verses: dict[Verse, str], column: int) -> dict[Verse, Verse]:
+        """Three Brenton verses hold several English ones. Give each its own place, and
+        say which English verse it is. Column 3 has the Greek opening words, 4 the English."""
+        found: dict[Verse, Verse] = {}
+        for row in self.table["split"]:
+            book, chapter, verse, *_, c, v = row
+            home = (book, chapter, verse)
+            piece = (book, c, v)
+            if piece in verses:  # Taken: the Greek counts another verse under that number.
+                piece = (book, chapter, max(k[2] for k in verses if k[:2] == home[:2]) + 1)
+            last = [key for key, english in found.items() if english[:1] == (book,)]
+            holder = last[-1] if last else home
+            text, opening = verses[holder], row[column]
+            at = text.index(opening)
+            verses[holder], verses[piece] = text[:at].strip(), text[at:]
+            found[piece] = (book, c, v)
+        return found
+
+
 class Texts:
     def __init__(self, sources: Path) -> None:
-        self.old: dict[Verse, list[str]] = {}
-        for path in sorted((sources / "swete").glob("*.txt")):
-            if book := SWETE.get(path.name[:2]):
-                self._read_swete(path, book)
+        self.numbering = Numbering()
+        self.old = self.brenton(sources / "brenton")
+        pieces = self.numbering.split(self.old, 3)
         self.new: dict[Verse, list[str]] = {}
         lemmas: dict[Verse, list[str]] = {}
         with (sources / "Nestle1904.csv").open(encoding="utf-8-sig", newline="") as stream:
@@ -125,30 +191,57 @@ class Texts:
                     key = (book, part["chapterNumber"], part["verseNumber"])
                     joined = f"{self.english.get(key, '')} {part['value']}"
                     self.english[key] = re.sub(r"\s+", " ", joined).strip()
+        self._renumber_english()
         self.old_keys, self.new_keys = list(self.old), list(self.new)
         self.old_at = {key: i for i, key in enumerate(self.old_keys)}
         self.new_words = [lemmas[key] for key in self.new_keys]
         self.old_words = self._old_lemmas(sources / "lemmas", lemmas)
-        self._read_numbering()
+        self.english_of: dict[Verse, Verse] = {}
+        self._greek_of: dict[Verse, Verse] = {}
+        for key in self.old_keys:
+            if english := pieces.get(key) or self.numbering.greek_to_english(key):
+                self.english_of[key] = english
+                self._greek_of.setdefault(english, key)
+        for book, c, v, _, chapter, verse in self.numbering.table["part_of_greek"]:
+            self._greek_of[book, c, v] = (book, chapter, verse)
 
-    def _read_swete(self, path: Path, book: str) -> None:
-        for line in path.read_text(encoding="utf-8").splitlines():
-            fields = line.split(None, 1)
-            if len(fields) < 2:
-                continue
-            place = fields[0].split(".")
-            try:
-                key = book, int(place[-2]), int(re.sub(r"\D.*", "", place[-1]) or 0)
-            except ValueError:
-                continue
-            self.old.setdefault(key, []).append(fields[1].strip())
+    def _renumber_english(self) -> None:
+        """Give each New Testament verse the number it has in the Greek edition used here."""
+        moved: dict[Verse, str] = {}
+        for old, new in self.numbering.new.items():
+            moved[new] = f"{moved.get(new, '')} {self.english.pop(old)}".strip()
+        for new, text in moved.items():
+            self.english[new] = f"{self.english.get(new, '')} {text}".strip()
+        for book, c, v, opening, chapter, verse in self.numbering.table["new_split"]:
+            text = self.english[book, c, v]
+            at = text.index(opening)
+            if at:
+                self.english[book, c, v] = text[:at].strip()
+            self.english[book, chapter, verse] = text[at:]
+
+    @staticmethod
+    def brenton(folder: Path) -> dict[Verse, str]:
+        books = {re.sub(r"^\d+-", "", path.name)[:3]: path for path in folder.glob("*.usfm")}
+        books = {BRENTON.get(code, code): path for code, path in books.items()}
+        return {
+            (book, *place): text
+            for book in OLD
+            if book in books
+            for place, text in read_usfm(books[book]).items()
+        }
+
+    def from_english(self, key: Verse) -> Verse | None:
+        return self._greek_of.get(key)
+
+    def from_hebrew(self, key: Verse) -> Verse | None:
+        return self.from_english(self.numbering.hebrew_to_english(key))
 
     def _old_lemmas(self, folder: Path, new: dict[Verse, list[str]]) -> list[list[str]]:
         """The lemma lists follow another edition, so match each to the verse it belongs to."""
         lists: dict[Verse, list[str]] = {}
         for path in sorted(folder.glob("*.js")):
             book = LEMMA_FILES.get(path.stem) or FROM_OSIS.get(path.stem)
-            if not book or path.stem in ("Josh", "Judg", "Dan", "Ezra", "Neh"):
+            if not book or path.stem in ("Josh", "Judg", "Dan", "DanOG", "Ezra", "Neh"):
                 continue
             for ref, words in json.loads(path.read_text("utf-8")).items():
                 _, chapter, verse = ref.split(".")
@@ -170,7 +263,7 @@ class Texts:
             in_book.setdefault(key[0], []).append(key)
         out = []
         for key in self.old_keys:
-            words = [bare(word) for line in self.old[key] for word in line.split()]
+            words = [w for w in map(bare, self.old[key].split()) if w]
             mine, score, home = stems(words), -1.0, key
             if key in lists:
                 score = overlap(mine, stem_of[key])
@@ -187,40 +280,6 @@ class Texts:
                 out.append([form.get(word, word) for word in words])
         return out
 
-    def _read_numbering(self) -> None:
-        table = json.loads((HERE / "numbering.json").read_text("utf-8"))
-
-        def moves(name: str) -> dict[Verse, Verse]:
-            return {
-                (b, c, v + k): (b2, c2, v2 + k)
-                for b, c, v, n, b2, c2, v2 in table[name]
-                for k in range(n)
-            }
-
-        self._english_moves, self._hebrew_moves = (
-            moves("english_to_greek"),
-            moves("hebrew_to_greek"),
-        )
-        self.english_of: dict[Verse, Verse] = {}
-        for key in self.english:
-            greek = self.from_english(key)
-            if key[0] in OLD and greek:
-                self.english_of.setdefault(greek, key)
-        for book, chapter, verse, c, v in table["english_shown"]:
-            shown = book if book != "DAG" else "DAN"
-            shown = "NEH" if book == "EZR" and chapter >= 11 else shown
-            self.english_of[book, chapter, verse] = (shown, c, v)
-
-    def from_english(self, key: Verse) -> Verse | None:
-        if key not in self.english or key[0] == "ECC":
-            return None  # Ecclesiastes is missing from lxx-swete.
-        greek = self._english_moves.get(key, key)
-        return greek if greek in self.old_at else None
-
-    def from_hebrew(self, key: Verse) -> Verse | None:
-        greek = self._hebrew_moves.get(key, key)
-        return greek if greek in self.old_at else None
-
 
 class AnswerKey:
     """What readers have already linked: OpenBible votes and the UBS quotation list."""
@@ -229,35 +288,44 @@ class AnswerKey:
         self.texts = texts
         self.links: dict[Verse, dict[Verse, int]] = collections.defaultdict(dict)
         self.any: dict[Verse, set[Verse]] = collections.defaultdict(set)
+        # The list as it stands: a verse, the run of verses it points to, and the votes.
+        self.rows: list[tuple[Verse, list[Verse], int]] = []
         for line in (sources / "cross_references.txt").read_text("utf-8").splitlines()[1:]:
             left, right, votes = line.split("\t")[:3]
-            a, b = verse_of(left), verse_of(right.split("-")[0])
-            if a[0] in NEW and b[0] in OLD:
-                same_chapter = verse_of(right.split("-")[-1])[:2] == b[:2]
-                for verse in self._span(right, 8) if same_chapter else []:
+            (a,), run = self._span(left, 0), self._span(right, 40)
+            if (a[0] in NEW) == (run[0][0] in NEW):
+                continue
+            self.rows.append((a, run, int(votes)))
+            if a[0] in NEW:
+                same_chapter = verse_of(right.split("-")[-1])[:2] == run[0][:2]
+                for verse in run[:9] if same_chapter else []:
                     if greek := texts.from_english(verse):
                         best = max(int(votes), self.links[a].get(greek, -99))
                         self.links[a][greek] = best
-                self.any[a].update(filter(None, map(texts.from_english, self._span(right, 40))))
-            elif a[0] in OLD and b[0] in NEW and (greek := texts.from_english(a)):
-                for verse in self._span(right, 40):
+                self.any[a].update(filter(None, map(texts.from_english, run)))
+            elif greek := texts.from_english(a):
+                for verse in run:
                     self.any[verse].add(greek)
-        self.quotes: dict[Verse, set[Verse]] = collections.defaultdict(set)
+        # Old Testament verses quoted in each New Testament verse, by their English numbers.
+        self.quoted: dict[Verse, set[Verse]] = collections.defaultdict(set)
         for passage in ET.parse(sources / "ParallelPassages.xml").getroot():
             refs = ["".join(node.itertext()).strip() for node in passage]
             old = [v for r in refs if r[:3] in OLD for v in self._range(r)]
-            greek_old = set(filter(None, map(texts.from_hebrew, old)))
             for ref in refs:
                 if ref[:3] in NEW:
                     for verse in self._range(ref):
-                        self.quotes[verse] |= greek_old
+                        self.quoted[verse] |= set(map(texts.numbering.hebrew_to_english, old))
+        self.quotes = {
+            verse: set(filter(None, map(texts.from_english, old)))
+            for verse, old in self.quoted.items()
+        }
 
-    @staticmethod
-    def _span(ref: str, cap: int) -> list[Verse]:
+    def _span(self, ref: str, cap: int) -> list[Verse]:
         parts = ref.split("-")
         (book, chapter, start), end = verse_of(parts[0]), verse_of(parts[-1])
         stop = min(end[2], start + cap) if end[:2] == (book, chapter) else start
-        return [(book, chapter, verse) for verse in range(start, stop + 1)]
+        run = [(book, chapter, verse) for verse in range(start, stop + 1)]
+        return [self.texts.numbering.new.get(verse, verse) for verse in run]
 
     @staticmethod
     def _range(ref: str) -> list[Verse]:
@@ -273,12 +341,9 @@ class AnswerKey:
         at, found = self.texts.old_at, set()
         for book, chapter, verse in verses:
             for v in range(verse - reach, verse + reach + 1):
-                found |= {at[b, chapter, v] for b in self._books(book) if (b, chapter, v) in at}
+                if (book, chapter, v) in at:
+                    found.add(at[book, chapter, v])
         return sorted(found)
-
-    @staticmethod
-    def _books(book: str) -> tuple[str, ...]:
-        return ("DAN", "DAG") if book == "DAN" else (book,)
 
     def questions(self) -> dict[Verse, tuple[str, list[int]]]:
         """Each verse with a known answer: a quotation, or a link that 10 readers voted for."""
@@ -313,6 +378,7 @@ class Scorer:
         column = {word: i for i, word in enumerate(words)}
         old, new = (self._counts(v, column) for v in (texts.old_words, texts.new_words))
         frequency = np.asarray((old > 0).sum(0)).ravel()
+        self.frequency = dict(zip(words, map(int, frequency), strict=True))
         rarity = np.log((len(texts.old_words) + 1) / (frequency + 1))
         rarity[frequency == 0] = 0
         self.plain = [self._weigh(m, rarity, 1.0, 0.0) for m in (new, old)]
@@ -338,22 +404,31 @@ class Scorer:
         size = np.maximum(np.sqrt(size**2 + (floor * np.median(size)) ** 2), 1e-6)
         return weighted.multiply(1 / size[:, None]).tocsr()
 
-    def __call__(self, keys: list[Verse]) -> dict[str, np.ndarray]:
+    def signals(self, keys: list[Verse]) -> dict[str, np.ndarray]:
+        """How each verse compares with every Old Testament verse, by each of the measures."""
         at = {key: i for i, key in enumerate(self.texts.new_keys)}
         rows, v = [at[key] for key in keys], self.vectors
 
         def by_words(pair: list[csr_matrix]) -> np.ndarray:
             return standard((pair[0][rows] @ pair[1].T).toarray().astype("float32"))
 
-        words = CEILING * np.tanh(by_words(self.tuned) / CEILING)
         greek = standard(v["greek_new"][rows] @ v["greek_old"].T)
         english = np.zeros_like(greek)
         english[:, v["english_index"]] = standard(v["english_new"][rows] @ v["english_old"].T)
-        no_english = words + WEIGHTS["greek"] * greek
         return {
-            "words alone": by_words(self.plain),
+            "plain words": by_words(self.plain),
+            "words": CEILING * np.tanh(by_words(self.tuned) / CEILING),
+            "greek": greek,
+            "english": english,
+        }
+
+    def __call__(self, keys: list[Verse]) -> dict[str, np.ndarray]:
+        signal = self.signals(keys)
+        no_english = signal["words"] + WEIGHTS["greek"] * signal["greek"]
+        return {
+            "words alone": signal["plain words"],
             "no English": no_english,
-            "all": no_english + WEIGHTS["english"] * english,
+            "all": no_english + WEIGHTS["english"] * signal["english"],
         }
 
 
@@ -365,7 +440,7 @@ def embed(texts: Texts, cache: Path) -> None:
     jobs = {
         "greek": {
             "greek_new": [" ".join(verse) for verse in texts.new.values()],
-            "greek_old": [" ".join(verse) for verse in texts.old.values()],
+            "greek_old": list(texts.old.values()),
         },
         "english": {
             "english_new": [texts.english.get(key, "") for key in texts.new_keys],

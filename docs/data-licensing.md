@@ -366,11 +366,24 @@ English-derived embeddings remain separately labeled and ablated.
 
 ## Between-Testaments experiment
 
-[ADR 0029](decisions/0029-explore-links-between-the-testaments.md) covers an exploratory use of
-`lxx-swete` (Swete's text, CC BY-SA 4.0) and the GreekResources headwords (CC BY 4.0). Neither is
-committed whole. `experiments/between_testaments/leads.json` and `site/data/between.json` quote
-short passages of `lxx-swete` and carry CC BY-SA 4.0. UBS Parallel Passages supplied references
-for scoring only.
+[ADR 0029](decisions/0029-explore-links-between-the-testaments.md) and
+[ADR 0030](decisions/0030-publish-the-verse-lookup.md) cover an exploratory use of these sources:
+
+| Source | License | What is published |
+|---|---|---|
+| Brenton's Greek Old Testament and English translation, 1851, from [eBible.org](https://ebible.org/find/show.php?id=grcbrent) | Public domain | The full text, in `site/data/bible/` |
+| Nestle 1904, from Biblical Humanities | Text public domain, lemmas CC0 | The full text |
+| World English Bible | Public domain | The full text |
+| Open Scriptures Hebrew Bible | Text public domain, additions CC BY 4.0 | The full text, without cantillation marks |
+| Open Scriptures GreekResources | CC BY 4.0 | Headwords shared by two verses |
+| Dodson's Greek lexicon, from Biblical Humanities | Public domain | Short meanings of those headwords |
+| OpenBible.info cross-references | CC BY 4.0 | Links between the Testaments, with their votes |
+| UBS Parallel Passages | CC BY-SA 4.0 | Which matches are listed quotations |
+| 24 commentaries and reference works, from the [Free Use Bible API](https://bible.helloao.org) | Mostly public domain. Tyndale Open Study Notes CC BY-SA 4.0 | Only which works cite a pair, none of their wording |
+
+`site/data/bible/`, `site/data/between.json`, and `leads.json` and `reading.json` in
+`experiments/between_testaments/` are shared under CC BY-SA 4.0. The first run of the experiment
+used `lxx-swete` (CC BY-SA 4.0). Nothing of that text is published any more.
 
 ## Preliminary status table
 

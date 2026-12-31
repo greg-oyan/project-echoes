@@ -31,6 +31,17 @@ One run. No change after seeing it.
 Candidate list rule: per NT verse the 3 best OT verses; drop any within 2 verses of a listed link of that verse (any vote count, negatives included) or of its neighbours up to 2 verses away, or of a UBS parallel.
 ```
 
-Results are in [README.md](README.md). Version 2 did little better than version 1 on known links
-(25.8% against 25.5%). What it improved was the top of the list: 80 of its best 100 matches were
-already on a public list, against 58.
+Version 2 did little better than version 1 on known links (25.8% against 25.5%). What it improved was
+the top of the list: 80 of its best 100 matches were already on a public list, against 58.
+
+## After the test
+
+The settings have not changed since. The inputs have, twice, and both changes came after the results
+were known:
+
+1. Greek and English verse numbers were out of step in places, some word lists sat beside the wrong
+   verse, and the public list was read in one direction only. With those fixed, 25.7% became 25.8%.
+2. The Greek Old Testament was changed from Swete's edition to Brenton's
+   ([ADR 0030](../../docs/decisions/0030-publish-the-verse-lookup.md)), and it became 26.1%.
+
+Results are in [README.md](README.md).

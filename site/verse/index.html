@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Look up a verse: Project Echoes</title>
+<meta name="description" content="Type any verse of the New Testament and see its ten closest verses in the Old, matched by a computer on shared Greek words and on meaning, and marked as already known or not.">
+<meta name="author" content="Greg Oyan">
+<meta name="theme-color" content="#0a0a10">
+<link rel="canonical" href="https://greg-oyan.github.io/project-echoes/verse/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Look up a verse: Project Echoes">
+<meta property="og:description" content="Any verse of the New Testament, and the ten verses of the Old that stand closest to it.">
+<meta property="og:url" content="https://greg-oyan.github.io/project-echoes/verse/">
+<meta property="og:image" content="https://greg-oyan.github.io/project-echoes/verse/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="preload" href="../fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../base.css">
+<link rel="stylesheet" href="verse.css">
+<script type="module" src="verse.js"></script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to the verse</a>
+
+<header class="bar solid">
+  <a class="mark" href="../">Project Echoes</a>
+  <nav aria-label="Site">
+    <a href="./" aria-current="page">Look up a verse</a>
+    <a href="../#explore">Explore</a>
+    <a href="../#between">Old to New</a>
+    <a href="https://greg-oyan.github.io/">Greg Oyan</a>
+  </nav>
+</header>
+
+<main class="desk">
+  <div class="side">
+    <form id="find" class="find" role="search">
+      <label class="sr" for="query">Look up a verse, a chapter or a word</label>
+      <input id="query" type="search" placeholder="Romans 9:33 or “shepherd”" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+      <button class="button">Look up</button>
+      <p id="oops" class="oops" role="alert"></p>
+    </form>
+    <p class="ways"><button type="button" id="surprise">Surprise me</button> <a id="to-finds" href="#finds">500 unlisted matches</a></p>
+    <div id="beside"></div>
+    <nav id="reader" class="reader" aria-label="The chapter">
+      <div class="where">
+        <select id="book" aria-label="Book"></select>
+        <select id="chapter" aria-label="Chapter"></select>
+      </div>
+      <p id="title" class="psalm" hidden></p>
+      <ol id="lines" class="lines"></ol>
+    </nav>
+  </div>
+  <article id="page" class="page" tabindex="-1" aria-busy="true"><p class="wait">Opening the Bible…</p></article>
+  <p id="status" class="sr" role="status"></p>
+</main>
+
+<footer class="foot">
+  <div class="columns">
+    <div>
+      <h2>How the ten are chosen</h2>
+      <p>The Old Testament was already in Greek by the time of Jesus, so the two Testaments can be compared in one language. For each verse, a computer adds up three scores: the rare Greek words two verses share, how close one language model finds them in Greek, and how close another finds them in English.</p>
+      <p>No one checks these before you see them. Every verse gets ten, even when nothing in the Old Testament is really close.</p>
+    </div>
+    <div>
+      <h2>What the marks mean</h2>
+      <dl id="legend" class="legend"></dl>
+    </div>
+    <div>
+      <h2>What the strength means</h2>
+      <p>How many matches with about that score were already known, or right beside a link someone had made. For very strong ones it’s 7 in 10 or more. Strong is 4 in 10, fair 2, weak 1, and faint is fewer than that. It was counted on the 25 books that had no part in choosing the settings.</p>
+      <p>It isn’t the chance that a match is a real echo. A strong match nobody has noted may be a set phrase, or two writers on the same subject.</p>
+    </div>
+  </div>
+  <details><summary>Sources and licenses</summary>
+    <p>New Testament in Greek: Nestle 1904, public domain, with headwords from <a href="https://github.com/biblicalhumanities/Nestle1904">Biblical Humanities</a> (CC0). Old Testament in Greek and its English translation: L. C. L. Brenton, 1851, public domain, from <a href="https://ebible.org/find/show.php?id=grcbrent">eBible.org</a>, with headwords from Open Scriptures <a href="https://github.com/openscriptures/GreekResources">GreekResources</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Those lists follow another edition, so now and then a shared word isn’t in the line shown. Hebrew and Aramaic: <a href="https://github.com/openscriptures/morphhb">Open Scriptures Hebrew Bible</a> (CC BY 4.0), without cantillation marks. English: World English Bible, public domain. Meanings: <a href="https://github.com/biblicalhumanities/Dodson-Greek-Lexicon">Dodson’s lexicon</a>, public domain.</p>
+    <p>Known links: <a href="https://www.openbible.info/labs/cross-references/">OpenBible.info</a> (CC BY 4.0), snapshot of December 28, 2026. Quotations: <a href="https://github.com/ubsicap/ubs-open-license">UBS Parallel Passages</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>). Commentaries and reference works: the <a href="https://bible.helloao.org">Free Use Bible API</a>. A computer read them for verse references, so it can miss some. They are <span id="works"></span>.</p>
+    <p>Language models: <a href="https://huggingface.co/bowphs/SPhilBerta">SPhilBerta</a> (Apache 2.0) for Greek and <a href="https://huggingface.co/BAAI/bge-small-en-v1.5">bge-small-en-v1.5</a> (MIT) for English. The <a href="https://github.com/greg-oyan/project-echoes/tree/main/site/data/bible">data behind this page</a> is shared under CC BY-SA 4.0.</p>
+  </details>
+  <p>Part of <a href="../">Project Echoes</a>, by <a href="https://greg-oyan.github.io/">Greg Oyan</a>. <a href="https://github.com/greg-oyan/project-echoes/tree/main/experiments/between_testaments">Method, code and test results</a>.</p>
+</footer>
+<noscript><p class="noscript">This page needs JavaScript to look up verses. The method and data are in the <a href="https://github.com/greg-oyan/project-echoes">repository</a>.</p></noscript>
+</body>
+</html>

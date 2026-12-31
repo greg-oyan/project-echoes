@@ -1,0 +1,53 @@
+/* A blind review: one pair of verses at a time, a verdict, then what the computer made of it. */
+.bar.solid { background: var(--ink); }
+.sheet { max-width: 72rem; margin: 0 auto; padding: 7rem var(--gutter) 5rem; }
+.sheet:focus { outline: none; }
+.sheet h1 { font-size: clamp(2.25rem, 4.6vw, 4rem); max-width: 18ch; }
+.intro { display: grid; gap: 1rem; max-width: 42rem; margin-top: 1.5rem; }
+.intro p { color: #ddd6cf; }
+.intro ol { padding-left: 1.2rem; display: grid; gap: 0.4rem; color: #ddd6cf; }
+.field { display: grid; gap: 0.35rem; max-width: 26rem; margin-top: 0.5rem; }
+.field span { font-weight: 600; } .field small { color: var(--soft); font-size: 0.875rem; font-weight: 400; }
+.field input, .field textarea { min-height: 3rem; padding: 0.7rem 0.9rem; border: 1px solid #55535f; border-radius: 6px; background: var(--raised); color: inherit; font: inherit; }
+.field textarea { min-height: 5rem; resize: vertical; }
+.go { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; margin-top: 1rem; }
+.go .button { border: 0; } .go .button:disabled { background: #46434f; color: #cfc9c6; cursor: default; }
+.plain { min-height: 2.75rem; padding: 0 0.75rem; border: 0; border-radius: 6px; background: none; color: var(--text); font-size: 0.9375rem; }
+.plain:hover { background: var(--raised); }
+.along { display: flex; align-items: center; gap: 1rem; color: var(--soft); font-size: 0.9375rem; margin-bottom: 1.5rem; }
+.along progress { flex: 1; height: 0.3rem; border: 0; border-radius: 2px; background: var(--line); overflow: hidden; accent-color: var(--gold); }
+.along progress::-webkit-progress-bar { background: var(--line); } .along progress::-webkit-progress-value { background: var(--gold); transition: width 0.3s; } .along progress::-moz-progress-bar { background: var(--gold); }
+.sides { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem clamp(2rem, 5vw, 4.5rem); }
+.sides h2 { font-size: 1.5rem; margin-bottom: 0.75rem; }
+.sides .original { font-size: 1.4375rem; line-height: 1.65; }
+.sides .english { font: 400 1.125rem/1.6 Literata, serif; color: #ddd6cf; margin-top: 0.75rem; }
+.sides mark { color: inherit; text-decoration-color: var(--gold); text-decoration-thickness: 2px; }
+.sides small { display: block; color: var(--soft); font-size: 0.8125rem; margin-top: 0.5rem; }
+.glosses { color: var(--soft); font-size: 0.9375rem; margin-top: 1.5rem; }
+.glosses i { font: 400 1rem Literata, serif; color: var(--text); }
+.verdict { border: 0; padding: 0; margin: 2rem 0 0; }
+.verdict legend { font-size: 1.1875rem; font-weight: 600; padding: 0; margin-bottom: 0.75rem; }
+.choices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; }
+.choices label { display: grid; gap: 0.2rem; align-content: start; padding: 0.85rem 1rem; border: 1px solid #55535f; border-radius: 8px; cursor: pointer; line-height: 1.35; }
+.choices label:hover { background: var(--raised); }
+.choices label:has(:checked) { border-color: var(--gold); background: #2a2217; }
+.choices label:has(:focus-visible) { outline: 2px solid var(--gold); outline-offset: 3px; }
+.choices input { position: absolute; opacity: 0; }
+.choices b { font-weight: 600; } .choices span { color: var(--soft); font-size: 0.875rem; }
+.extra { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem clamp(2rem, 5vw, 4.5rem); margin-top: 1.25rem; }
+.extra .field { max-width: none; }
+.told { margin-top: 2rem; padding: 1.25rem 1.5rem; background: var(--raised); border-radius: 10px; display: grid; gap: 0.6rem; max-width: 48rem; }
+.told h2 { font-size: 1.25rem; font-weight: 600; letter-spacing: 0; line-height: 1.3; }
+.told p { color: #ddd6cf; }
+.answers { list-style: none; padding: 0; margin-top: 2rem; border-top: 1px solid var(--line); }
+.answers li { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1.5rem; padding: 0.7rem 0; border-bottom: 1px solid var(--line); }
+.answers button { padding: 0; border: 0; background: none; text-align: left; text-decoration: underline; text-underline-offset: 0.2em; min-height: 1.75rem; }
+.answers span { color: var(--soft); }
+.fine { color: var(--soft); font-size: 0.875rem; max-width: 60ch; margin-top: 3rem; }
+@media (max-width: 860px) {
+  .sheet { padding-top: 5rem; }
+  .sides, .extra { grid-template-columns: 1fr; }
+  .choices { grid-template-columns: 1fr; gap: 0.5rem; }
+  .sides .original { font-size: 1.25rem; }
+  .answers li { grid-template-columns: 1fr; }
+}

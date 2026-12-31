@@ -5,7 +5,7 @@ from __future__ import annotations
 import importlib.util
 import json
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from typing import Any
 
 import numpy as np
@@ -34,9 +34,11 @@ def test_compares_words_without_accents_or_final_sigma(bridge: ModuleType) -> No
 
 
 def test_reads_verse_ranges(bridge: ModuleType) -> None:
-    key = bridge.AnswerKey
+    key = bridge.AnswerKey.__new__(bridge.AnswerKey)
+    key.texts = SimpleNamespace(numbering=bridge.Numbering())
     assert key._range("EZK 1:5,13-14") == [("EZK", 1, 5), ("EZK", 1, 13), ("EZK", 1, 14)]
     assert key._span("Luke.1.79-Luke.2.3", 40) == [("LUK", 1, 79)]
+    assert key._span("Rom.14.24-Rom.14.26", 40)[0] == ("ROM", 16, 25), "numbered as in the Greek"
 
 
 def test_rare_shared_words_count_more_and_short_verses_less(bridge: ModuleType) -> None:
@@ -55,13 +57,14 @@ def test_published_leads_match_the_saved_results() -> None:
     leads = load(EXPERIMENT / "leads.json")["leads"]
     results = load(EXPERIMENT / "results.json")
     site = load(ROOT / "site" / "data" / "between.json")
-    assert len(leads) == len(results["leads"]) == len(site["leads"]) == 29
+    assert len(leads) == len(results["leads"]) == len(site["leads"]) == 40
     for lead, shown, result in zip(leads, site["leads"], results["leads"], strict=True):
         assert (lead["new"], lead["old"]) == (result["new"], result["old"])
         assert shown["place"] == [result["all"], result["no English"]]
         assert (shown["kind"], shown["title"]) == (lead["verdict"], lead["title"])
-        assert result["all"] <= 3, "a lead must sit in its verse's top three"
-    assert sum(result["no English"] <= 3 for result in results["leads"]) == 25
+        assert shown["ga"].count("*") % 2 == shown["gb"].count("*") % 2 == 0
+    assert sum(result["all"] <= 3 for result in results["leads"]) == 39
+    assert sum(result["no English"] <= 3 for result in results["leads"]) == 37
 
 
 def test_the_site_quotes_the_saved_test() -> None:
@@ -72,6 +75,9 @@ def test_the_site_quotes_the_saved_test() -> None:
         share = test[known + name]["right passage in the top 10"]
         assert f"{share:.0%}" == shown
         assert f'style="--w: {share * 100:.1f}">{shown}' in page
-    assert test[known + "no English"]["right passage in the top 10"] == 0.209
-    assert test["best 100 matches already listed, all"] == 80
-    assert sum(match[-1] for match in test["best 100 matches"]) == 80
+    assert test[known + "no English"]["right passage in the top 10"] == 0.2
+    assert "in the first ten guesses 20% of the time, and 37 of the 40 leads" in page
+    assert test["best 100 matches already listed, all"] == 83
+    assert "Of its 100 best matches, 83 were" in page
+    assert sum(match[-1] for match in test["best 100 matches"]) == 83
+    assert f"all {load(ROOT / 'site' / 'data' / 'between.json')['searched']:,} verses" in page
