@@ -4,6 +4,12 @@ All notable changes to Project Echoes are recorded here. The format follows [Kee
 
 ## [Unreleased]
 
+### Security
+
+- Update `pyarrow` from 25.0.0 to 26.0.1 for GHSA-9v8h-qqgm-4m35 (out-of-bounds
+  write in the Brotli decoder). The completed `final-discovery-v1` run used
+  25.0.0 and is not re-run.
+
 ### Added
 
 - ADR 0028 and `site/`: a public site showing all 2,060 retained pairs from
