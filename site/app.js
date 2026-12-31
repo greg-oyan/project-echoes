@@ -1,7 +1,6 @@
 import { Scene } from './scene.js';
+import { $, copier, el, json, marked } from './shared.js';
 
-const $ = (s, root = document) => root.querySelector(s);
-const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const narrow = matchMedia('(max-width: 860px)');
 const EVIDENCE = [[1, 'shared words'], [2, 'grammar'], [4, 'word meanings'], [8, 'language model'], [16, 'story structure']];
@@ -14,10 +13,9 @@ const GEMS = [
   ['1KI 14:25', 'JER 39:1', 'Two kings come against Jerusalem', 'Shishak of Egypt, then Nebuchadnezzar of Babylon.'],
 ];
 
-const json = (path) => fetch(path).then((r) => { if (!r.ok) throw new Error(path); return r.json(); });
 const bytes = (path) => fetch(path).then((r) => { if (!r.ok) throw new Error(path); return r.arrayBuffer(); });
 
-const [books, { categories, pairs, verses }, { leads, best }, degreeBuffer, knownBuffer] = await Promise.all(
+const [books, { categories, pairs, verses }, { leads, best, searched }, degreeBuffer, knownBuffer] = await Promise.all(
   [json('data/books.json'), json('data/pairs.json'), json('data/between.json'), bytes('data/degree.bin'), bytes('data/known.bin')])
   .catch((error) => {
     document.documentElement.classList.add('flat', 'failed');
@@ -33,6 +31,8 @@ books.forEach(([code, name, chapters]) => chapters.forEach((chapter, c) => {
 }));
 const label = (v) => `${refs[v].name} ${refs[v].place}`;
 const greek = (v) => v >= index.get('MAT 1:1');
+// The verse's own page, which counts verses as English Bibles do.
+const lookUp = (code, place, text) => el('a', { href: `verse/#${code}.${place.replace(':', '.')}` }, text);
 const pairKey = (k) => pairs[k].slice(0, 2).map((v) => `${refs[v].code}.${refs[v].place.replace(':', '.')}`).join('_');
 const findPair = (a, b) => { const x = index.get(a), y = index.get(b); return pairs.findIndex((p) => (p[0] === x && p[1] === y) || (p[0] === y && p[1] === x)); };
 
@@ -58,14 +58,11 @@ for (const lead of leads) {
 const bridges = [...best.map(([a, b, listed]) => [index.get(b), index.get(a), 0, listed]), ...leads.map((lead) => [lead.old, lead.new, 1, 0])];
 const leadAt = (ref) => leads.findIndex((lead) => lead.a === ref);
 const KINDS = [['promising', 'Worth a closer look'], ['nearly', 'Nearly in print'], ['weak', 'Not found, but ordinary'], ['printed', 'Already in print']];
-// Text whose shared words are wrapped in stars. A Greek capital's breathing mark hangs to
-// its left, so it gets a little room.
-const marked = (text) => text.replace(/(^|[ *])(?=[Ἀ-ᾯ])(?=\p{Lu})/gu, '$1\u2009').split('*').map((part, k) => (k % 2 ? el('mark', {}, part) : part));
 function leadVerses(lead) {
-  const side = (name, note, greekText, english) => el('div', { className: 'verse' }, el('h3', {}, name, note ? el('small', {}, note) : ''),
+  const side = (v, name, note, greekText, english) => el('div', { className: 'verse' }, el('h3', {}, lookUp(refs[v].code, name.split(' ').pop(), name), note ? el('small', {}, note) : ''),
     el('p', { className: 'original', lang: 'grc' }, ...marked(greekText)), el('p', { className: 'english' }, ...marked(english)));
-  const old = [lead.greek && `${lead.greek} in the Greek`, lead.translated && 'translated from the Greek'].filter(Boolean).join(', ');
-  return el('div', { className: 'verses' }, side(lead.names[0], old, lead.gb, lead.eb), side(lead.names[1], '', lead.ga, lead.ea));
+  const old = [lead.greek && `${lead.greek} in the Greek`, lead.translated && 'translated from the Greek by Brenton'].filter(Boolean).join(', ');
+  return el('div', { className: 'verses' }, side(lead.old, lead.names[0], old, lead.gb, lead.eb), side(lead.new, lead.names[1], '', lead.ga, lead.ea));
 }
 
 /* ---------- Scene ---------- */
@@ -225,16 +222,7 @@ for (const step of document.querySelectorAll('[data-lead]:not([data-plain])')) {
   $('h2', step).after(leadVerses(leads[leadAt(step.dataset.lead)]));
 }
 
-function linkTo(hash) {
-  const button = el('button', { type: 'button' }, 'Copy link');
-  button.onclick = async () => {
-    history.replaceState(null, '', hash);
-    try { await navigator.clipboard.writeText(location.href); button.textContent = 'Copied'; }
-    catch { button.textContent = 'Copy it from the address bar'; }
-    setTimeout(() => { button.textContent = 'Copy link'; }, 2500);
-  };
-  return button;
-}
+const linkTo = (hash) => copier('Copy link', () => { history.replaceState(null, '', hash); return location.href; });
 // On a phone the verses sit above the list, so go to them.
 const showCard = (section) => { if (narrow.matches) $(section).scrollIntoView(); };
 
@@ -260,7 +248,7 @@ function chooseLead(k, byHand) {
     el('h3', { className: 'title' }, lead.title), el('p', { className: 'note' }, lead.note), leadVerses(lead),
     el('p', { className: 'noticed' }, el('b', {}, 'Already known? '), lead.noticed, ...(lead.link ? [' ', el('a', { href: lead.link[1] }, lead.link[0])] : [])),
     el('div', { className: 'facts' },
-      el('span', {}, 'Ranked ', el('b', {}, nth(all)), ' of 23,128 verses'),
+      el('span', {}, 'Ranked ', el('b', {}, nth(all)), ` of ${searched.toLocaleString('en-US')} verses`),
       el('span', {}, 'Without English, ', el('b', {}, nth(greekOnly))),
       el('span', { className: 'moves' }, move('Previous', go(-1)), move('Next', go(1)), linkTo(`#link=${`${lead.a}_${lead.b}`.replace(/[ :]/g, '.')}`))));
   $('#lead').scrollTop = 0;
@@ -309,7 +297,8 @@ function choose(k, byHand) {
   view.chosen = k;
   const [a, b, score, evidence, c, runnerUp] = pairs[k];
   const verse = (v, other) => {
-    const { e, r, t } = verses[v], h = el('h3', {}, label(v));
+    const { e, r, t } = verses[v], { code, place } = refs[v];
+    const h = el('h3', {}, lookUp(code, t ? place.split(':')[0] : r || place, label(v)));
     if (t) h.append(el('small', {}, 'the psalm’s title')); else if (r) h.append(el('small', {}, `${r} in English Bibles`));
     return el('div', { className: 'verse' }, h, original(v, other), el('p', { className: 'english' }, e));
   };

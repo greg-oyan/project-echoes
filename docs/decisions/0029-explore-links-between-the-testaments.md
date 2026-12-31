@@ -2,7 +2,8 @@
 
 Date: 2026-12-31
 
-Status: Accepted
+Status: Accepted. Its source, publication and licensing parts are superseded by
+[ADR 0030](0030-publish-the-verse-lookup.md).
 
 ## Context
 

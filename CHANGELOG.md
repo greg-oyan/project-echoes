@@ -12,6 +12,14 @@ All notable changes to Project Echoes are recorded here. The format follows [Kee
 
 ### Added
 
+- ADR 0030 and `site/verse/`: a lookup page with the ten closest Old Testament verses for every
+  verse of the New, seen from either side, marked as already known or not. It lists the 500
+  strongest matches that were on no list, each read by an AI assistant, and is built by
+  `scripts/build_verse_data.py`.
+- `site/review/`: a blind review page where a scholar can judge the leads before seeing what the
+  computer made of them. Its batch also opens in `app/review_console/`.
+- Eleven more leads between the Testaments, 40 in all, and a check of every match against 24
+  commentaries and reference works.
 - ADR 0029, `experiments/between_testaments/` and a new section of `site/`: an
   exploratory search between the Greek Old Testament and the New Testament, kept
   apart from the 2,060 pairs. It adds 29 leads that were looked up, one of them
@@ -22,6 +30,10 @@ All notable changes to Project Echoes are recorded here. The format follows [Kee
   score, tier, threshold or review status changed.
 
 ### Changed
+
+- The search between the Testaments now uses Brenton's Greek Old Testament of 1851, which is in the
+  public domain and has Ecclesiastes, in place of `lxx-swete`. The locked settings are unchanged.
+  Known links in the top ten went from 25.8% to 26.1%.
 
 - ADR 0027 records the separately authorized preservation-only retirement
   maintenance after the completed campaign's recovery deadline. Keep that

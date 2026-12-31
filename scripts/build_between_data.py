@@ -3,7 +3,8 @@
 Reads the hand-written ``leads.json`` and the saved ``results.json`` of the experiment in
 ``experiments/between_testaments``, and checks every displayed line against its source.
 
-  --sources    the experiment's inputs, as listed in ``bridge.py``
+  --sources    the experiment's inputs, as listed in ``bridge.py``, and beside them
+                 brenton-english/   ebible.org's eng-Brenton_usfm.zip
   --hebrew     the ``wlc`` directory of openscriptures/morphhb, for its verse map
 """
 
@@ -44,6 +45,7 @@ def main() -> None:
     texts = bridge.Texts(options.sources)
     results = json.loads((EXPERIMENT / "results.json").read_text("utf-8"))
     written = json.loads((EXPERIMENT / "leads.json").read_text("utf-8"))
+    brenton = texts.brenton(options.sources / "brenton-english")
 
     # The site counts Old Testament verses as the Hebrew edition does.
     to_hebrew: dict[bridge.Verse, bridge.Verse] = {}
@@ -64,14 +66,14 @@ def main() -> None:
         new, old = tuple(lead["new"]), tuple(lead["old"])
         greek = texts.from_english(old)
         assert greek is not None
-        source = " ".join(texts.old[greek])
+        source = texts.old[greek]
         for book, chapter, verse, wrong, right in written["corrections"]:
-            if (book, chapter, verse) == greek:
+            if (book, chapter, verse) == old:
                 source = source.replace(wrong, right)
         check(lead["greek_old"], source, name(old))
         check(lead["english_new"], texts.english[new], name(new))
-        if not lead.get("translated_from_greek"):
-            check(lead["english_old"], texts.english[old], name(old))
+        wording = brenton[greek] if lead.get("translated_from_greek") else texts.english[old]
+        check(lead["english_old"], wording, name(old))
         shared = set(lemmas[new]) & set(texts.old_words[texts.old_at[greek]])
         shared -= set(lead.get("not_marked", []))
         shared = {word for word in shared if frequency[word] <= COMMON}
@@ -111,7 +113,8 @@ def main() -> None:
         old = (book, chapter, verse)
         best.append([name(tuple(new)), name(to_hebrew.get(old, old)), int(listed)])
     data = {
-        "license": "CC BY-SA 4.0. Greek Old Testament: H. B. Swete, from lxx-swete.",
+        "license": "CC BY-SA 4.0. The verses themselves are in the public domain.",
+        "searched": len(texts.old_keys),
         "leads": leads,
         "best": best,
     }

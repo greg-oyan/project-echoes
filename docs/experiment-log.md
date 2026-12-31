@@ -572,6 +572,25 @@
   with known links, against 17.2% for wording alone.
 - Changed after the test: verse numbering, word lists and two-way reading of the public list. The
   settings were not changed.
-- Boundary: outside `final-discovery-v1`. No scholar has reviewed the 29 published leads.
+- Boundary: outside `final-discovery-v1`. No scholar has reviewed the leads.
+
+### Second run, on Brenton's Greek
+
+- Why: the Swete transcription had verses run together, stray characters and no Ecclesiastes.
+  [ADR 0030](decisions/0030-publish-the-verse-lookup.md) moves to Brenton's Greek of 1851, 22,967
+  verses.
+- Same locked settings, new vectors. On the 25 books, the right passage was in the top 10 for 26.1%
+  of 1,424 verses with known links, against 16.9% for wording alone and 20.0% without the English
+  model. With the answers shuffled it was 1.1%. Quotations: 91.5% of 305 verses.
+- This is a second look at the same books, so it confirms the first run and is not a new blind test.
+- Tried and not adopted: comparing with Brenton's English as well as the World English Bible. Known
+  links in the top 10 rose by less than half a point, not enough to reopen the locked settings.
+- Every match for every verse was then checked against 24 commentaries and reference works by a
+  program. Of 79,420 matches, 389 are listed quotations, 3,931 are on the public list, 1,047 are
+  only in a commentary, 3,575 are within two verses of one of these, and 70,478 were not found.
+- Claude, an AI assistant, read the 500 strongest that were on neither public list
+  (`reading.json`). Most share a subject, a set phrase or a single word. Eleven became leads.
+- The marks on shared Greek words were tested on 1,200 verses held out from the word forms the
+  program learns: 98.6% right, 1.0% wrong, 0.4% left unmarked.
 
 Substantive experiments are prohibited until their prerequisite milestones and data-governance gates pass.

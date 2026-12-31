@@ -253,6 +253,17 @@ test("handles loading, local offline import, malformed files, and empty batches"
   await expect(page.getByRole("button", { name: "Export JSON" })).toBeHidden();
 });
 
+test("opens the published leads between the Testaments", async ({ page }) => {
+  const batch = JSON.parse(await readFile(new URL("../../site/data/review.json", import.meta.url)));
+  await openSample(page);
+  await importBatch(page, batch);
+  await expect(page.getByRole("alert")).toBeHidden();
+  await expect(page.getByRole("heading", { name: batch.items[0].source.reference, exact: true })).toBeVisible();
+  await expect(page.locator("#machine-results")).toBeEmpty();
+  await judge(page, "Weak / Uncertain", "Low", "");
+  await expect(page.locator("#machine-results")).toContainText(batch.items[0].reveal.type === "random_pair" ? "Random pair" : "Lead between the Testaments");
+});
+
 test("has zero serious or critical axe violations in review and disagreement views", async ({ page }) => {
   await openSample(page);
   for (const view of ["Review items", "Disagreements"]) {

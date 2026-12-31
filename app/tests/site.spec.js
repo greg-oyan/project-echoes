@@ -31,18 +31,18 @@ test("publishes every pair, and nothing from the private research files", () => 
   const allowed = new Set(["o", "e", "r", "t"]);
   expect(Object.values(verses).every((verse) => Object.keys(verse).every((key) => allowed.has(key)))).toBe(true);
   expect(data("pairs.json").toString()).not.toMatch(/FDPAIR|FDEVID|_id"|gloss|sha256/i);
-  expect(readdirSync(new URL("../../site/data/", import.meta.url)).sort()).toEqual(["between.json", "books.json", "degree.bin", "known.bin", "pairs.json"]);
+  expect(readdirSync(new URL("../../site/data/", import.meta.url)).sort()).toEqual(["between.json", "bible", "books.json", "degree.bin", "known.bin", "pairs.json", "review.json"]);
 });
 
 test("keeps the second search apart from the 2,060 pairs", () => {
   const verses = new Set(books.flatMap(([code, , chapters]) => chapters.flatMap((chapter, c) =>
     (Array.isArray(chapter) ? chapter : Array.from({ length: chapter }, (_, k) => k + 1)).map((v) => `${code} ${c + 1}:${v}`))));
-  expect(leads).toHaveLength(29);
+  expect(leads).toHaveLength(40);
   expect(best).toHaveLength(100);
-  expect(best.filter(([, , listed]) => listed)).toHaveLength(80);
+  expect(best.filter(([, , listed]) => listed)).toHaveLength(83);
   const count = (kind) => leads.filter((lead) => lead.kind === kind).length;
-  expect(["promising", "nearly", "weak", "printed"].map(count)).toEqual([1, 3, 1, 24]);
-  expect(leads.filter((lead) => lead.place[1] <= 3)).toHaveLength(25);
+  expect(["promising", "nearly", "weak", "printed"].map(count)).toEqual([3, 6, 3, 28]);
+  expect(leads.filter((lead) => lead.place[1] <= 3)).toHaveLength(37);
   for (const lead of leads) {
     expect(verses.has(lead.a) && verses.has(lead.b)).toBe(true);
     for (const text of [lead.ga, lead.ea, lead.gb, lead.eb]) expect(text.split("*").length % 2 === 1 && text.includes("*")).toBe(true);
@@ -61,6 +61,21 @@ test("a lead between the Testaments can be opened, shared and stepped through", 
   await expect(card).toContainText("Nobody was found linking");
   await expect(page).toHaveURL(/#link=2PE\.2\.22_1KI\.22\.38$/);
   expect(errors).toEqual([]);
+});
+
+test("leads on to each verse's own page, under its English number", async ({ page }) => {
+  await open(page, "#link=REV.16.18_PSA.77.19");
+  await page.locator("#lead").getByRole("link", { name: "Psalm 77:18" }).click();
+  await expect(page).toHaveURL(/verse\/#PSA\.77\.18$/);
+  await expect(page.locator("h1")).toHaveText("Psalm 77:18");
+  await page.goto(site);
+  await expect(page.locator("html")).toHaveClass(/ready/);
+  for (const [name, heading] of [["500 strongest matches", "The 500 strongest matches that were on no list"], ["Judge them yourself", "Do these verses echo each other?"]]) {
+    await page.locator("#leads").getByRole("link", { name }).click();
+    await expect(page.locator("h1")).toHaveText(heading);
+    await page.goBack();
+    await expect(page.locator("html")).toHaveClass(/ready/);
+  }
 });
 
 test("on a phone, tapping a result brings its verses into view", async ({ page }) => {

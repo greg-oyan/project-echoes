@@ -8,7 +8,15 @@ A research toolkit that compares Bible passages in Hebrew, Aramaic and Greek to 
 
 The site unrolls the whole Bible as a scroll of 31,156 verses and lets you read all 2,060 pairs the final run kept. Most turned out to be the Bible's refrains: the set phrases it uses to open a prophecy, title a psalm or change speakers.
 
-A second, separate search then compared the New Testament with the Greek Old Testament, by wording and by meaning. It found known links more often than wording alone did, and one unreviewed lead worth a specialist's attention: [2 Peter 2:22 and the death of King Ahab](https://greg-oyan.github.io/project-echoes/#link=2PE.2.22_1KI.22.38). See [the experiment](experiments/between_testaments/).
+A second, separate search then compared the New Testament with the Greek Old Testament, by wording and by meaning. It found known links more often than wording alone did, and three unreviewed leads worth a specialist's attention, among them [2 Peter 2:22 and the death of King Ahab](https://greg-oyan.github.io/project-echoes/#link=2PE.2.22_1KI.22.38). See [the experiment](experiments/between_testaments/).
+
+## Look up a verse
+
+[![The lookup page for Matthew 12:5: arcs over the whole Bible, the verse, and its ten closest verses in the Old Testament](docs/lookup-screenshot.jpg)](https://greg-oyan.github.io/project-echoes/verse/#MAT.12.5)
+
+[Type any verse](https://greg-oyan.github.io/project-echoes/verse/) of the New Testament to see its ten closest verses in the Old, with the Greek words they share and whether anyone has linked them before: on a public list, on a list of quotations, or in 24 commentaries and reference works. It works from the Old Testament side too. A computer ranked these, and almost none have been checked.
+
+**Do you read Greek?** The [review page](https://greg-oyan.github.io/project-echoes/review/) shows 46 pairs one at a time and asks what you think before it tells you what the computer made of them.
 
 ## What it does
 
@@ -23,9 +31,9 @@ It was tested first on connections scholars already know, with its settings fixe
 
 ## Status
 
-The completed `final-discovery-v1` run is frozen. The command-line toolkit and both local browser tools work. The quality gate passed 1,212 tests without local corpus data.
+The completed `final-discovery-v1` run is frozen. The command-line toolkit and both local browser tools work. The quality gate passed 1,238 tests without local corpus data.
 
-Expert human review is incomplete. The full corpus and private research outputs are not included in this checkout. The public site shows references, scores and openly licensed text only ([pairs](docs/decisions/0028-publish-the-final-discovery-pairs.md), [links between the Testaments](docs/decisions/0029-explore-links-between-the-testaments.md)).
+Expert human review is incomplete. The full corpus and private research outputs are not included in this checkout. The public site shows references, scores and openly licensed text only ([pairs](docs/decisions/0028-publish-the-final-discovery-pairs.md), [links between the Testaments](docs/decisions/0029-explore-links-between-the-testaments.md), [verse lookup](docs/decisions/0030-publish-the-verse-lookup.md)).
 
 ## Run it locally
 

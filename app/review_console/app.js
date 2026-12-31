@@ -9,6 +9,7 @@ const TYPES = {
   tier_a_candidate: "Tier A candidate",
   known_control: "Known control",
   random_pair: "Random pair",
+  between_testaments_lead: "Lead between the Testaments",
 };
 const state = {
   batch: null, index: 0, reviewer: "A", view: "review", judgments: new Map(),

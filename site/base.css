@@ -1,0 +1,84 @@
+/* Shared by every page: type, colour, the menu bar, buttons and scripture. */
+@font-face { font-family: Hanken; src: url(fonts/hanken.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: Literata; src: url(fonts/literata-latin.woff2) format("woff2"); font-weight: 200 900; font-display: swap; unicode-range: U+0000-00FF, U+2013-2014, U+2018-201D, U+2026; }
+@font-face { font-family: Literata; src: url(fonts/literata-greek.woff2) format("woff2"); font-weight: 200 900; font-display: swap; unicode-range: U+0370-03FF; }
+@font-face { font-family: Literata; src: url(fonts/literata-greek-ext.woff2) format("woff2"); font-weight: 200 900; font-display: swap; unicode-range: U+1F00-1FFF; }
+@font-face { font-family: Hebrew; src: url(fonts/hebrew.woff2) format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0590-05FF, U+FB1D-FB4F; }
+
+:root {
+  --ink: #0a0a10;
+  --raised: #14141d;
+  --line: #2c2b38;
+  --text: #f1ece4;
+  --soft: #b4aeb0;
+  --gold: #ffc773;
+  --blue: #8db8ff;
+  --red: #ff6a4d;
+  --gutter: clamp(1.25rem, 4vw, 4rem);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--ink); scroll-behavior: smooth; scroll-padding-top: 4rem; }
+body { margin: 0; color: var(--text); font: 400 1.0625rem/1.6 Hanken, system-ui, sans-serif; overflow-x: hidden; }
+h1, h2, h3, p, ul, ol { margin: 0; }
+h1, h2 { font-weight: 560; letter-spacing: -0.022em; line-height: 1.06; text-wrap: balance; }
+h1 { font-size: clamp(3rem, 6.4vw, 6rem); }
+h2 { font-size: clamp(2rem, 3.4vw, 3.25rem); }
+h3 { font-size: 1.1875rem; font-weight: 600; line-height: 1.3; }
+a { color: inherit; text-underline-offset: 0.2em; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.skip { position: fixed; z-index: 9; inset: 0.5rem auto auto 0.5rem; padding: 0.6rem 1rem; background: var(--text); color: var(--ink); border-radius: 6px; transform: translateY(-200%); }
+.skip:focus { transform: none; }
+
+.bar { position: fixed; z-index: 5; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.75rem var(--gutter); transition: background 0.3s; }
+.bar.solid { background: color-mix(in srgb, var(--ink) 88%, transparent); }
+.bar a { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: none; font-size: 0.9375rem; }
+.bar a:hover { text-decoration: underline; }
+.mark { font-weight: 620; opacity: 0; transition: opacity 0.3s; }
+.bar.solid .mark { opacity: 1; }
+.bar a { white-space: nowrap; }
+.bar nav { display: flex; gap: clamp(1rem, 2.4vw, 2rem); }
+.button { display: inline-flex; align-items: center; min-height: 3rem; padding: 0 1.4rem; border-radius: 6px; background: var(--red); color: #1b0702; font-weight: 640; text-decoration: none; }
+.button:hover { background: #ff8068; }
+.quiet { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.key { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; font-size: 0.9375rem; }
+.key span::before { content: ""; display: inline-block; width: 0.55rem; height: 0.55rem; margin-right: 0.5rem; border-radius: 50%; background: currentColor; }
+.hebrew-key { color: var(--gold); } .greek-key { color: var(--blue); } .cross-key, .listed-key { color: #dcb4f2; } .unlisted-key { color: var(--red); }
+.bars { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+.bars caption { text-align: left; font-weight: 600; padding-bottom: 0.35rem; }
+.bars th { font-weight: 400; text-align: left; white-space: nowrap; padding: 0.3rem 1rem 0.3rem 0; width: 1%; color: #d9d3cf; }
+.bars td { font-weight: 600; display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 0; }
+.bars td::before { content: ""; width: calc(var(--w) * 2.6%); min-width: 3px; height: 0.8rem; border-radius: 2px; background: #dcb4f2; }
+.original { font-family: Hebrew, Literata, serif; }
+.original[lang="he"] { direction: rtl; text-align: right; font-size: 1.7rem; line-height: 1.6; }
+.original[lang="grc"] { font-size: 1.3125rem; line-height: 1.6; word-spacing: 0.12em; }
+.original mark, .english mark { background: none; color: var(--red); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.35em; }
+.found button { min-height: 2.5rem; padding: 0; border: 0; background: none; color: var(--text); text-decoration: underline; text-underline-offset: 0.2em; flex: none; }
+.failure { padding: 0.75rem 1rem; border: 1px solid var(--red); border-radius: 6px; max-width: 27rem; }
+.rows { list-style: none; padding: 0; margin: 0 -0.75rem; }
+.rows button { width: 100%; padding: 0.65rem 0.75rem; border: 0; border-radius: 6px; background: none; text-align: left; line-height: 1.4; }
+.rows button:hover { background: var(--raised); }
+.rows button[aria-current="true"] { background: #2b1512; }
+.rows strong { font-weight: 600; display: block; }
+.rows span { display: block; color: var(--soft); font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.view { align-self: flex-end; display: inline-flex; border: 1px solid #55535f; border-radius: 6px; overflow: hidden; background: color-mix(in srgb, var(--ink) 85%, transparent); }
+.view button { min-height: 2.5rem; padding: 0 1rem; border: 0; background: none; font-size: 0.9375rem; }
+.view button[aria-pressed="true"] { background: var(--text); color: var(--ink); }
+footer { margin-top: 5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); display: grid; gap: 0.75rem; color: var(--soft); font-size: 0.9375rem; }
+footer summary { cursor: pointer; min-height: 2.5rem; display: list-item; padding-top: 0.5rem; }
+footer details p { max-width: 75ch; margin-top: 0.75rem; }
+.noscript { position: relative; z-index: 3; padding: 2rem; }
+
+@media (max-width: 860px) {
+  body { font-size: 1rem; }
+  .bar { padding-block: 0.35rem; gap: 0.75rem; }
+  .bar a { font-size: 0.875rem; }
+  .bar nav { gap: 0.875rem; }
+  .bar nav a:last-child { display: none; }
+  .original[lang="he"] { font-size: 1.5rem; }
+}
+@media (max-width: 380px) { .bar .mark { display: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
