@@ -69,4 +69,4 @@ Tier A candidates met statistical criteria; Tier B candidates are exploratory. N
 
 The operational history includes the detailed CLI workflows.
 
-Created by: [Greg Oyan](https://greg-oyan.github.io/) · [Citation](CITATION.cff). The repository's software and documentation license is [pending](LICENSE).
+Created by: [Greg Oyan](https://greg-oyan.github.io/) · [Citation](CITATION.cff). The code is under the [MIT license](LICENSE). The writing and results are under CC BY 4.0, and some data files under CC BY-SA 4.0: [which covers what](LICENSE-CONTENT.md).

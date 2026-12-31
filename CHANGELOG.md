@@ -12,6 +12,8 @@ All notable changes to Project Echoes are recorded here. The format follows [Kee
 
 ### Added
 
+- A license: MIT for the code, CC BY 4.0 for the writing and results, and CC BY-SA 4.0 for the
+  data files that need it. `LICENSE-CONTENT.md` says which covers what.
 - ADR 0030 and `site/verse/`: a lookup page with the ten closest Old Testament verses for every
   verse of the New, seen from either side, marked as already known or not. It lists the 500
   strongest matches that were on no list, each read by an AI assistant, and is built by
