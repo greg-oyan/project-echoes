@@ -77,16 +77,24 @@ vec3 along(int a, int b, float t, vec2 centre) {
   vec3 bent = mix(mix(A, M, t), mix(M, B, t), t);
   return mix(bow, bent, uGather * uGather);
 }`;
-const KNOWN_VS = COMMON + LINK + `
-in vec2 aEnds;
-uniform float uAlpha, uSteps, uSplit;
+// Known links are only ever seen on the unrolled strip, so their ends are fixed numbers.
+const KNOWN_VS = `#version 300 es
+precision highp float;
+uniform mat4 uView;
+uniform vec4 uRegion;
+uniform float uShift, uAlpha, uSteps, uSplit;
+in vec4 aEnds;             // x, y, x, y
 out vec4 vColor;
 void main() {
   float t = float(gl_VertexID) / uSteps;
-  gl_Position = project(along(int(aEnds.x), int(aEnds.y), t, vec2(0.0)));
-  bool a = aEnds.x >= uSplit, b = aEnds.y >= uSplit;
-  vec3 c = a && b ? vec3(0.36, 0.56, 1.0) : (a || b ? vec3(0.86, 0.66, 0.95) : vec3(1.0, 0.7, 0.34));
-  vColor = vec4(c * uAlpha, uAlpha);
+  vec2 p = mix(aEnds.xy, aEnds.zw, t);
+  p.y += sin(3.14159265 * t) * min(abs(aEnds.x - aEnds.z) * 0.27, 330.0);
+  vec4 c = uView * vec4(p.x - uShift, p.y, 0.0, 1.0);
+  c.xy = c.xy * uRegion.xy + uRegion.zw * c.w;
+  gl_Position = c;
+  bool a = aEnds.x >= uSplit, b = aEnds.z >= uSplit;
+  vec3 tint = a && b ? vec3(0.36, 0.56, 1.0) : (a || b ? vec3(0.86, 0.66, 0.95) : vec3(1.0, 0.7, 0.34));
+  vColor = vec4(tint * uAlpha, uAlpha);
 }`;
 const FLAT_FS = `#version 300 es
 precision highp float;
@@ -191,8 +199,14 @@ export class Scene {
     for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST);
 
     this.points = this.program(POINT_VS, POINT_FS, 'aTrait', trait, 4, 0);
-    this.knownCount = known.length / 2;
-    this.lines = this.program(KNOWN_VS, FLAT_FS, 'aEnds', Float32Array.from(known), 2, 1);
+    // Short links need few points to look round; only the long arcs get the full count.
+    const reach = (k) => Math.abs(data[known[k] * 4] - data[known[k + 1] * 4]);
+    this.lines = [[0, 30, 5], [30, 220, 12], [220, Infinity, 24]].map(([from, to, steps]) => {
+      const ends = [];
+      for (let k = 0; k < known.length; k += 2) if (reach(k) >= from && reach(k) < to) for (const v of [known[k], known[k + 1]]) ends.push(data[v * 4], data[v * 4 + 1] * 1.9);
+      return { ...this.program(KNOWN_VS, FLAT_FS, 'aEnds', Float32Array.from(ends), 4, 1), steps, count: ends.length / 4 };
+    });
+    this.greekColumn = data[this.greekFrom * 4];
     const flat = new Float32Array(pairs.length * 4);
     pairs.forEach(([a, b, , , c], k) => flat.set([a, b, c, this.home(a) === c && this.home(b) === c ? 0 : 1], k * 4));
     this.ribbons = this.program(PAIR_VS, PAIR_FS, 'aPair', flat, 4, 1);
@@ -268,10 +282,15 @@ export class Scene {
     gl.clearColor(0.039, 0.039, 0.063, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.bindTexture(gl.TEXTURE_2D, this.texture);
     if (s.known > 0.005) {
-      const u = this.common(this.lines), steps = 22;
-      gl.uniform1f(u.uArc, 1); gl.uniform1f(u.uSteps, steps); gl.uniform1f(u.uSplit, this.greekFrom);
-      gl.uniform1f(u.uAlpha, s.known * 0.024 * Math.min(1.6, Math.max(0.4, r.w / 1000)) / (this.quality < 1 ? 0.6 : 1));
-      gl.drawArraysInstanced(gl.LINE_STRIP, 0, steps + 1, Math.round(this.knownCount * Math.min(1, s.known * 1.2) * (this.quality < 1 ? 0.5 : 1)));
+      const fade = Math.max(0, 1 - s.gather * 4) * smooth((s.unroll - 0.9) * 10);
+      const alpha = fade * s.known * 0.024 * Math.min(1.6, Math.max(0.4, r.w / 1000)) / (this.quality < 1 ? 0.6 : 1);
+      if (fade > 0) for (const group of this.lines) {
+        gl.useProgram(group.p); gl.bindVertexArray(group.vao);
+        gl.uniformMatrix4fv(group.u.uView, false, this.matrix); gl.uniform4f(group.u.uRegion, ...this.clip);
+        gl.uniform1f(group.u.uShift, this.shift); gl.uniform1f(group.u.uAlpha, alpha);
+        gl.uniform1f(group.u.uSteps, group.steps); gl.uniform1f(group.u.uSplit, this.greekColumn);
+        gl.drawArraysInstanced(gl.LINE_STRIP, 0, group.steps + 1, Math.round(group.count * Math.min(1, s.known * 1.2)));
+      }
     }
     if (s.pairs > 0.005) {
       const u = this.common(this.ribbons), steps = 26;
