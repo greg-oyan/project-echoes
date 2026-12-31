@@ -59,3 +59,4 @@ Decision records preserve durable methodological, data, licensing, architecture,
 - [0025 — Bound review export disk usage](0025-bound-review-export-disk.md)
 - [0026 — Compress review CSV and bound final validation](0026-compress-review-csv-and-bound-final-validation.md)
 - [0027 — Preserve evidence before retiring the completed campaign's server](0027-preservation-only-retirement-maintenance.md)
+- [0028 — Publish the final-discovery pairs as a static public site](0028-publish-the-final-discovery-pairs.md)

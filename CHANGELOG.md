@@ -4,6 +4,13 @@ All notable changes to Project Echoes are recorded here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- ADR 0028 and `site/`: a public site showing all 2,060 retained pairs from
+  `final-discovery-v1` with public-domain text, built by
+  `scripts/build_public_site_data.py` from the authenticated tier ledgers. No
+  score, tier, threshold or review status changed.
+
 ### Changed
 
 - ADR 0027 records the separately authorized preservation-only retirement

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project Echoes: the refrains of the Bible, found by machine</title>
+<meta name="description" content="A computer read the whole Bible in Hebrew, Aramaic and Greek, looking for verses that echo each other. Unroll the scroll and explore the 2,060 pairs it found.">
+<meta name="author" content="Greg Oyan">
+<meta name="theme-color" content="#0a0a10">
+<link rel="canonical" href="https://greg-oyan.github.io/project-echoes/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Project Echoes">
+<meta property="og:description" content="The whole Bible as a scroll of light, and the 2,060 echoes a machine found in it.">
+<meta property="og:url" content="https://greg-oyan.github.io/project-echoes/">
+<meta property="og:image" content="https://greg-oyan.github.io/project-echoes/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#explore">Skip to the pairs</a>
+<canvas id="stage" aria-hidden="true"></canvas>
+<div id="labels" aria-hidden="true"></div>
+
+<header class="bar">
+  <a class="mark" href="#top">Project Echoes</a>
+  <nav aria-label="Page">
+    <a href="#explore">Explore</a>
+    <a href="#method">How it worked</a>
+    <a href="https://greg-oyan.github.io/">Greg Oyan</a>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="step hero" data-scene="roll">
+    <div class="text">
+      <h1>Project Echoes</h1>
+      <p class="lead">A computer read the whole Bible in Hebrew, Aramaic and Greek, looking for verses that echo each other.</p>
+      <p class="actions"><a class="button" href="#unroll">Unroll it</a> <a class="quiet" href="#explore">Go to the pairs</a></p>
+    </div>
+  </section>
+
+  <section class="step" data-scene="roll">
+    <div class="text">
+      <h2>This is the Bible, rolled up</h2>
+      <p>Every point of light is a verse. There are 31,156 of them. Every column is a chapter.</p>
+      <p class="key"><span class="hebrew-key">Hebrew and Aramaic</span> <span class="greek-key">Greek</span></p>
+    </div>
+  </section>
+
+  <section class="step" id="unroll" data-scene="strip">
+    <div class="text">
+      <h2>Unrolled, it has a shape</h2>
+      <p>Genesis is at the left edge and Revelation at the right. The tall spike near the middle is Psalm 119, with 176 verses.</p>
+    </div>
+  </section>
+
+  <section class="step" data-scene="known">
+    <div class="text">
+      <h2>Readers have been tying it together for centuries</h2>
+      <p>A public list holds 344,799 links between verses. These are the strongest 23,796. Brighter verses have more of them.</p>
+      <p class="key"><span class="hebrew-key">Old to Old</span> <span class="greek-key">New to New</span> <span class="cross-key">Old to New</span></p>
+    </div>
+  </section>
+
+  <section class="step" data-scene="pairs">
+    <div class="text">
+      <h2>Echoes went looking for the rest</h2>
+      <p>It scored 1,748,143 pairs of verses on wording, grammar, meaning and structure. Shuffled scores cleared the bar about 2,055 times. The real ones cleared it 17,899 times.</p>
+      <p>Take away the links already on its list, and everything that failed another check, and 1,960 pairs were left. With 100 runners-up, those are the red threads below.</p>
+    </div>
+  </section>
+
+  <section class="step" data-scene="gather">
+    <div class="text">
+      <h2>What it found was the refrains</h2>
+      <p>Most of these aren’t secret links between two authors. They’re the set phrases the Bible uses again and again: to open a prophecy, to title a psalm, to change speakers, to bury a king.</p>
+      <p>Sorted by wording, about seven in ten pairs belong to one.</p>
+    </div>
+  </section>
+
+  <section class="step refrain" data-scene="gather" data-focus="word" data-verses="1SA 15:10,ISA 38:4,JER 13:8,EZK 6:1,JON 3:1,ZEC 4:8"><div class="text"><h2>How a prophecy begins</h2></div></section>
+  <section class="step refrain" data-scene="gather" data-focus="speech" data-verses="JOB 3:2,JOB 6:1,JOB 9:1,JOB 12:1,JOB 16:1,JOB 19:1"><div class="text"><h2>How Job takes his turn</h2></div></section>
+  <section class="step refrain" data-scene="gather" data-focus="reign" data-verses="2KI 23:32,2KI 23:37,2KI 24:9,2KI 24:19,JER 52:2"><div class="text"><h2>How a king is judged</h2></div></section>
+  <section class="step refrain" data-scene="gather" data-focus="letter" data-verses="1CO 16:23,1TH 5:28,2TH 3:18,PHP 4:23,REV 22:21"><div class="text"><h2>How a letter says goodbye</h2></div></section>
+
+  <section class="step gems" data-scene="other">
+    <div class="text">
+      <h2>A few are something more</h2>
+      <p>These were picked by hand from the list because they’re worth reading side by side.</p>
+      <ul id="gems"></ul>
+    </div>
+  </section>
+
+  <section id="explore" class="explore" data-scene="explore">
+    <div class="finder">
+      <h2>All 2,060 pairs</h2>
+      <label class="search"><span class="sr">Search by verse, book or word</span>
+        <input id="query" type="search" placeholder="Try Jonah, Psalm 52, or “milk and honey”" autocomplete="off" spellcheck="false"></label>
+      <label class="pick"><span>Refrain</span> <select id="filter"></select></label>
+      <p id="count" role="status"></p>
+      <ol id="results"></ol>
+      <button id="more" type="button">Show more</button>
+    </div>
+    <div class="reader">
+      <div class="view" role="group" aria-label="Arrange the verses">
+        <button type="button" data-view="strip" aria-pressed="true">Bible order</button>
+        <button type="button" data-view="gather" aria-pressed="false">By refrain</button>
+      </div>
+      <article id="pair" tabindex="-1" aria-live="polite"></article>
+    </div>
+  </section>
+
+  <section id="method" class="method" data-scene="rest">
+    <h2>How it worked</h2>
+    <div class="columns">
+      <div>
+        <h3>The rules were fixed first</h3>
+        <p>Thresholds, weights and tests were written down and locked before the run. To pass, a pair needed at least two independent kinds of evidence, and had to hold up after every clue that came through English was taken out.</p>
+        <p>An earlier version compared wording alone. Nothing passed. The bar stayed where it was, and the next version added grammar, meaning and structure.</p>
+      </div>
+      <div>
+        <h3>A sign it was seeing something real</h3>
+        <p>421 of the 2,060 pairs land within two verses of a link readers had already marked. Pairs drawn at random from the same books do that about 108 times.</p>
+        <p class="figures"><span><b>11</b> stages</span> <span><b>5,962,874</b> pieces of evidence</span> <span><b>0</b> validation errors</span></p>
+      </div>
+      <div>
+        <h3>What it can’t tell you</h3>
+        <p>No scholar has reviewed these pairs. A match means two verses are built alike. It doesn’t show that one writer had read the other, or that nobody has noticed before.</p>
+        <p>The refrain groups were sorted afterwards by simple wording rules, so some placements are arguable.</p>
+      </div>
+    </div>
+    <footer>
+      <p>Built by <a href="https://greg-oyan.github.io/">Greg Oyan</a>. <a href="https://github.com/greg-oyan/project-echoes">Code and full method</a>.</p>
+      <details><summary>Sources and licenses</summary>
+        <p>Hebrew and Aramaic: Westminster Leningrad Codex, public domain, with lemmas from the <a href="https://github.com/openscriptures/morphhb">Open Scriptures Hebrew Bible</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), shown without cantillation marks. Greek: Nestle 1904, public domain, with lemmas from <a href="https://github.com/biblicalhumanities/Nestle1904">Biblical Humanities</a> (CC0). English: World English Bible, public domain. It sometimes follows different manuscripts from the Greek shown beside it.</p>
+        <p>Existing links: <a href="https://www.openbible.info/labs/cross-references/">Bible Cross References</a>, OpenBible.info (CC BY 4.0), snapshot of December 28, 2026, renumbered to the Hebrew verse system and filtered here to links with 15 or more votes. The run itself used the July 12, 2026 snapshot.</p>
+        <p>The pairs were computed using <a href="https://github.com/Clear-Bible/macula-hebrew">MACULA Hebrew</a> and <a href="https://github.com/Clear-Bible/macula-greek">MACULA Greek</a> (CC BY 4.0), the Open Scriptures Hebrew Bible, and the multilingual-e5-small model (MIT). None of their annotations are reproduced here. Verse numbers follow the Hebrew and Greek editions; the English number is given where it differs.</p>
+        <p>Typefaces: Hanken Grotesk, Literata and Noto Serif Hebrew, under the SIL Open Font License.</p>
+      </details>
+    </footer>
+  </section>
+</main>
+<noscript><p class="noscript">This page draws the Bible with JavaScript. The method and data are in the <a href="https://github.com/greg-oyan/project-echoes">repository</a>.</p></noscript>
+</body>
+</html>
