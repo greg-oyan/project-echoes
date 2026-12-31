@@ -1,0 +1,95 @@
+import { readFileSync, readdirSync } from "node:fs";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+const site = "http://127.0.0.1:4174/";
+const data = (name) => readFileSync(new URL(`../../site/data/${name}`, import.meta.url));
+const { categories, pairs, verses } = JSON.parse(data("pairs.json"));
+const books = JSON.parse(data("books.json"));
+
+async function open(page, hash = "") {
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto(site + hash);
+  await expect(page.locator("html")).toHaveClass(/ready/);
+  return errors;
+}
+
+test("publishes every pair, and nothing from the private research files", () => {
+  expect(pairs).toHaveLength(2060);
+  expect(pairs.filter((pair) => pair[5])).toHaveLength(100);
+  const count = books.flatMap(([, , chapters]) => chapters).reduce((n, c) => n + (Array.isArray(c) ? c.length : c), 0);
+  expect(count).toBe(31156);
+  expect(data("degree.bin")).toHaveLength(count);
+  for (const [a, b, score, , category] of pairs) {
+    expect(a).toBeLessThan(b);
+    expect(verses[a].e && verses[b].e).toBeTruthy();
+    expect(score).toBeGreaterThan(0.5);
+    expect(categories[category]).toBeTruthy();
+  }
+  const allowed = new Set(["o", "e", "r", "t"]);
+  expect(Object.values(verses).every((verse) => Object.keys(verse).every((key) => allowed.has(key)))).toBe(true);
+  expect(data("pairs.json").toString()).not.toMatch(/FDPAIR|FDEVID|_id"|gloss|sha256/i);
+  expect(readdirSync(new URL("../../site/data/", import.meta.url)).sort()).toEqual(["books.json", "degree.bin", "known.bin", "pairs.json"]);
+});
+
+test("searches by verse, book and word, and filters by refrain", async ({ page }) => {
+  const errors = await open(page, "#explore");
+  const query = page.getByRole("searchbox"), count = page.locator("#count");
+  await expect(count).toHaveText("2,060 pairs, strongest first");
+  await query.fill("Jonah 1:1");
+  await expect(page.locator("#results strong").first()).toContainText("Jonah 1:1");
+  await query.fill("milk and honey");
+  await expect(page.locator("#results button").first()).toBeVisible();
+  await query.fill("zzzz");
+  await expect(count).toContainText("No pairs match");
+  await query.fill("");
+  const letters = categories.findIndex(([id]) => id === "letter");
+  await page.getByRole("combobox", { name: "Refrain" }).selectOption(String(letters));
+  await expect(count).toContainText(`${pairs.filter((pair) => pair[4] === letters).length} pairs`);
+  expect(errors).toEqual([]);
+});
+
+test("a pair can be opened by keyboard, shared by link, and stepped through", async ({ page }) => {
+  await open(page, "#pair=GEN.29.16_1SA.1.2");
+  const pair = page.locator("#pair");
+  await expect(pair.getByRole("heading", { name: /Genesis 29:16/ })).toBeVisible();
+  await expect(pair).toContainText("Hannah");
+  await expect(pair.locator('[lang="he"] mark').first()).toBeVisible();
+  await pair.getByRole("button", { name: "Next" }).press("Enter");
+  await expect(pair).not.toContainText("Hannah");
+  await expect(page).toHaveURL(/#pair=\w+\.\d+\.\d+_\w+\.\d+\.\d+$/);
+  const heading = await pair.getByRole("heading").first().textContent();
+  await page.reload();
+  await expect(pair.getByRole("heading").first()).toHaveText(heading);
+});
+
+for (const width of [1440, 390]) {
+  test(`has no serious accessibility problems and fits at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 860 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await open(page);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.filter(({ impact }) => ["serious", "critical"].includes(impact)).map(({ id, nodes }) => [id, nodes.map((n) => n.target)])).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}
+
+test("still shows every pair when the drawing can't run", async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...rest) { return type === "webgl2" ? null : original.call(this, type, ...rest); };
+  });
+  const errors = await open(page, "#explore");
+  await expect(page.locator("html")).toHaveClass(/flat/);
+  await page.locator("#results button").nth(3).click();
+  await expect(page.locator("#pair .verse")).toHaveCount(2);
+  expect(errors).toEqual([]);
+});
+
+test("the scroll unrolls as the reader scrolls", async ({ page }) => {
+  await open(page);
+  expect(await page.evaluate(() => window.echoes.scene.state.unroll)).toBe(0);
+  await page.evaluate(() => document.querySelector("#unroll").scrollIntoView({ behavior: "instant" }));
+  await expect.poll(() => page.evaluate(() => window.echoes.scene.state.unroll), { timeout: 20000 }).toBe(1);
+});

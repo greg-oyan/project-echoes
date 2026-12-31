@@ -13,7 +13,7 @@ dependencies = [
   "duckdb==1.5.4",
   "numpy==2.5.1",
   "polars==1.42.1",
-  "pyarrow==25.0.0",
+  "pyarrow==26.0.1",
   "pydantic==2.13.4",
   "pyyaml==6.0.3",
   "scipy==1.18.0",
