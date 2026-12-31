@@ -7,6 +7,7 @@ name = "project-echoes"
 version = "0.1.0"
 description = "Reproducible computational biblical-studies research infrastructure"
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.12,<3.13"
 authors = [{ name = "Greg Oyan" }, { name = "Project Echoes contributors" }]
 dependencies = [

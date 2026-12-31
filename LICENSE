@@ -1,19 +1,21 @@
-Project Echoes — License Pending
+MIT License
 
-Copyright (c) 2026 Project Echoes contributors. All rights reserved.
+Copyright (c) 2026 Greg Oyan and Project Echoes contributors
 
-No permission is granted to copy, modify, distribute, sublicense, or create
-derivative works from this repository until the repository owner selects and
-publishes a software and documentation license.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-External biblical texts, annotations, translations, cross-reference
-collections, and research datasets are not covered by this notice. They retain
-their own licenses and may not be committed or redistributed without a
-documented source-specific review.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-Exception: the files in `site/data/bible/`, `site/data/between.json`,
-`site/data/review.json`, and `leads.json` and `reading.json` in
-`experiments/between_testaments/` draw on sources under the Creative Commons
-Attribution-ShareAlike 4.0 International license and are available under that
-license (https://creativecommons.org/licenses/by-sa/4.0/). The attributions are
-in `site/data/bible/README.md`.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
