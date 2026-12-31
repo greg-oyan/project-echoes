@@ -10,3 +10,8 @@ External biblical texts, annotations, translations, cross-reference
 collections, and research datasets are not covered by this notice. They retain
 their own licenses and may not be committed or redistributed without a
 documented source-specific review.
+
+Exception: `experiments/between_testaments/leads.json` and
+`site/data/between.json` quote the lxx-swete text of the Greek Old Testament and
+are available under the Creative Commons Attribution-ShareAlike 4.0
+International license (https://creativecommons.org/licenses/by-sa/4.0/).

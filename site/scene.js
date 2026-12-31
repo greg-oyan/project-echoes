@@ -391,11 +391,18 @@ export class Scene {
 // Settle circles against each other around the middle.
 function pack(radii) {
   const c = radii.map((r, i) => ({ r, x: Math.cos(i * 2.4) * (60 + i * 38), y: Math.sin(i * 2.4) * (60 + i * 34) }));
+  // Each name hangs below its circle, about this wide and tall. Keep other circles off it.
+  const clear = (named, other) => {
+    const y = named.y - named.r - 22, nx = Math.max(-104, Math.min(104, other.x - named.x)), ny = Math.max(-20, Math.min(20, other.y - y));
+    const dx = other.x - named.x - nx, dy = other.y - y - ny, d = Math.hypot(dx, dy) || 1, over = (other.r + 8 - d) / 2;
+    if (over > 0) { other.x += dx / d * over; other.y += dy / d * over; named.x -= dx / d * over; named.y -= dy / d * over; }
+  };
   for (let round = 0; round < 900; round++) {
     for (const a of c) { a.x *= 0.992; a.y *= 0.988; }
     for (let i = 0; i < c.length; i++) for (let j = i + 1; j < c.length; j++) {
       const a = c[i], b = c[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, over = (a.r + b.r + 58 - d) / 2;
       if (over > 0) { a.x -= dx / d * over; a.y -= dy / d * over; b.x += dx / d * over; b.y += dy / d * over; }
+      for (const [one, two] of [[a, b], [b, a]]) clear(one, two);
     }
   }
   const box = (k) => [Math.min(...c.map((o) => o[k] - o.r)) - (k === 'y' ? 42 : 0), Math.max(...c.map((o) => o[k] + o.r))];
