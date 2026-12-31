@@ -81,4 +81,4 @@ footer details p { max-width: 75ch; margin-top: 0.75rem; }
   .original[lang="he"] { font-size: 1.5rem; }
 }
 @media (max-width: 380px) { .bar .mark { display: none; } }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
