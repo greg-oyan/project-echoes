@@ -364,6 +364,14 @@ commentary, and benchmark relationships. Reports must disclose that exposure;
 cosine similarity cannot independently establish Tier A eligibility, and
 English-derived embeddings remain separately labeled and ablated.
 
+## Between-Testaments experiment
+
+[ADR 0029](decisions/0029-explore-links-between-the-testaments.md) covers an exploratory use of
+`lxx-swete` (Swete's text, CC BY-SA 4.0) and the GreekResources headwords (CC BY 4.0). Neither is
+committed whole. `experiments/between_testaments/leads.json` and `site/data/between.json` quote
+short passages of `lxx-swete` and carry CC BY-SA 4.0. UBS Parallel Passages supplied references
+for scoring only.
+
 ## Preliminary status table
 
 | Source ID | License review | License/terms recorded | Redistribution | Machine processing | Raw Git policy | Lifecycle |

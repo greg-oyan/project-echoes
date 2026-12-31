@@ -563,4 +563,15 @@
   cannot be interpreted as candidate recovery, Tier membership, expected
   noise, novelty, or discovery.
 
+## 2026-12-31 - Between-Testaments experiment (exploratory)
+
+- Purpose: a first try at the deferred Greek bridge, ranking all 23,128 verses of Swete's Greek Old
+  Testament for each New Testament verse by wording and meaning.
+- Method, locked settings, test and results: `experiments/between_testaments/`.
+- Result on 25 books not used for tuning: the right passage in the top 10 for 25.8% of 1,409 verses
+  with known links, against 17.2% for wording alone.
+- Changed after the test: verse numbering, word lists and two-way reading of the public list. The
+  settings were not changed.
+- Boundary: outside `final-discovery-v1`. No scholar has reviewed the 29 published leads.
+
 Substantive experiments are prohibited until their prerequisite milestones and data-governance gates pass.

@@ -12,6 +12,10 @@ All notable changes to Project Echoes are recorded here. The format follows [Kee
 
 ### Added
 
+- ADR 0029, `experiments/between_testaments/` and a new section of `site/`: an
+  exploratory search between the Greek Old Testament and the New Testament, kept
+  apart from the 2,060 pairs. It adds 29 leads that were looked up, one of them
+  worth a specialist's attention. Nothing in `final-discovery-v1` changed.
 - ADR 0028 and `site/`: a public site showing all 2,060 retained pairs from
   `final-discovery-v1` with public-domain text, built by
   `scripts/build_public_site_data.py` from the authenticated tier ledgers. No
