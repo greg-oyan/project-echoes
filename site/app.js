@@ -101,9 +101,11 @@ function frameRegion() {
   }
   if (name === 'rest') r = { x: 0, y: 0, w, h };
   const k = still.matches ? 1 : 0.12;
-  for (const key of 'xywh') scene.region[key] += (r[key] - scene.region[key]) * (scene.region.w <= 1 ? 1 : k);
-  scene.tall = strip && name === 'explore' ? 470 : 640;
-  scene.lookY = name === 'known' ? 60 : name === 'pairs' || name === 'other' ? -70 : name === 'explore' ? -110 : 0;
+  const first = scene.region.w <= 1;
+  for (const key of 'xywh') scene.region[key] = first || Math.abs(r[key] - scene.region[key]) < 0.3 ? r[key] : scene.region[key] + (r[key] - scene.region[key]) * k;
+  const glide = (key, value) => { scene[key] = scene[key] === undefined || Math.abs(value - scene[key]) < 0.3 ? value : scene[key] + (value - scene[key]) * k; };
+  glide('tall', strip && name === 'explore' ? 470 : 640);
+  glide('lookY', name === 'explore' ? -110 : 0);
 }
 
 /* ---------- Labels drawn over the scene ---------- */

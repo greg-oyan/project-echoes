@@ -77,25 +77,30 @@ vec3 along(int a, int b, float t, vec2 centre) {
   vec3 bent = mix(mix(A, M, t), mix(M, B, t), t);
   return mix(bow, bent, uGather * uGather);
 }`;
-// Known links are only ever seen on the unrolled strip, so their ends are fixed numbers.
+// Known links are only ever seen on the unrolled strip and never move, so they are
+// drawn once into a picture of their own. After that, a frame only has to fade it.
 const KNOWN_VS = `#version 300 es
 precision highp float;
 uniform mat4 uView;
 uniform vec4 uRegion;
-uniform float uShift, uAlpha, uSteps, uSplit;
-in vec4 aEnds;             // x, y, x, y
+uniform float uShift, uAlpha;
+in vec3 aLink;             // x, y, tint
 out vec4 vColor;
 void main() {
-  float t = float(gl_VertexID) / uSteps;
-  vec2 p = mix(aEnds.xy, aEnds.zw, t);
-  p.y += sin(3.14159265 * t) * min(abs(aEnds.x - aEnds.z) * 0.27, 330.0);
-  vec4 c = uView * vec4(p.x - uShift, p.y, 0.0, 1.0);
+  vec4 c = uView * vec4(aLink.x - uShift, aLink.y, 0.0, 1.0);
   c.xy = c.xy * uRegion.xy + uRegion.zw * c.w;
   gl_Position = c;
-  bool a = aEnds.x >= uSplit, b = aEnds.z >= uSplit;
-  vec3 tint = a && b ? vec3(0.36, 0.56, 1.0) : (a || b ? vec3(0.86, 0.66, 0.95) : vec3(1.0, 0.7, 0.34));
+  vec3 tint = aLink.z > 1.5 ? vec3(0.36, 0.56, 1.0) : (aLink.z > 0.5 ? vec3(0.86, 0.66, 0.95) : vec3(1.0, 0.7, 0.34));
   vColor = vec4(tint * uAlpha, uAlpha);
 }`;
+const SHEET_VS = `#version 300 es
+in vec2 aCorner; out vec2 vAt;
+void main() { vAt = aCorner; gl_Position = vec4(aCorner * 2.0 - 1.0, 0.0, 1.0); }`;
+const SHEET_FS = `#version 300 es
+precision highp float;
+uniform sampler2D uSheet; uniform float uFade;
+in vec2 vAt; out vec4 color;
+void main() { color = texture(uSheet, vAt) * uFade; }`;
 const FLAT_FS = `#version 300 es
 precision highp float;
 in vec4 vColor; out vec4 color;
@@ -199,19 +204,62 @@ export class Scene {
     for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST);
 
     this.points = this.program(POINT_VS, POINT_FS, 'aTrait', trait, 4, 0);
-    // Short links need few points to look round; only the long arcs get the full count.
-    const reach = (k) => Math.abs(data[known[k] * 4] - data[known[k + 1] * 4]);
-    this.lines = [[0, 30, 5], [30, 220, 12], [220, Infinity, 24]].map(([from, to, steps]) => {
-      const ends = [];
-      for (let k = 0; k < known.length; k += 2) if (reach(k) >= from && reach(k) < to) for (const v of [known[k], known[k + 1]]) ends.push(data[v * 4], data[v * 4 + 1] * 1.9);
-      return { ...this.program(KNOWN_VS, FLAT_FS, 'aEnds', Float32Array.from(ends), 4, 1), steps, count: ends.length / 4 };
-    });
-    this.greekColumn = data[this.greekFrom * 4];
+    this.lines = this.program(KNOWN_VS, FLAT_FS, 'aLink', this.arcs(known, data), 3, 0);
+    this.sheet = this.program(SHEET_VS, SHEET_FS, 'aCorner', new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), 2, 0);
+    this.layer = { texture: gl.createTexture(), buffer: gl.createFramebuffer(), key: '' };
+    this.smoothLight = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float');
     const flat = new Float32Array(pairs.length * 4);
     pairs.forEach(([a, b, , , c], k) => flat.set([a, b, c, this.home(a) === c && this.home(b) === c ? 0 : 1], k * 4));
     this.ribbons = this.program(PAIR_VS, PAIR_FS, 'aPair', flat, 4, 1);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
     this.resize();
+  }
+
+  // Every known link as short straight pieces. Short links need fewer to look round.
+  arcs(known, data) {
+    const out = [], split = data[this.greekFrom * 4];
+    for (let k = 0; k < known.length; k += 2) {
+      const [x0, y0, x1, y1] = [known[k], known[k + 1]].flatMap((v) => [data[v * 4], data[v * 4 + 1] * 1.9]);
+      const span = Math.abs(x0 - x1), steps = span < 30 ? 5 : span < 220 ? 12 : 24, lift = Math.min(span * 0.27, 330);
+      const tint = (x0 >= split) + (x1 >= split);
+      let from = [x0, y0];
+      for (let step = 1; step <= steps; step++) {
+        const t = step / steps, to = [lerp(x0, x1, t), lerp(y0, y1, t) + Math.sin(Math.PI * t) * lift];
+        out.push(...from, tint, ...to, tint); from = to;
+      }
+    }
+    this.lineCount = out.length / 3;
+    return new Float32Array(out);
+  }
+
+  drawKnown(fade) {
+    const gl = this.gl, { layer, lines, sheet } = this, w = this.canvas.width, h = this.canvas.height;
+    const key = [w, h, this.shift, ...this.matrix, ...this.clip].map((v) => v.toFixed(3)).join();
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, layer.texture);
+    if (key !== layer.key) {
+      layer.key = key;
+      if (layer.w !== w || layer.h !== h) {
+        if (this.smoothLight) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+        else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST);
+        for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE);
+        Object.assign(layer, { w, h });
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, layer.buffer);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, layer.texture, 0);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(lines.p); gl.bindVertexArray(lines.vao);
+      gl.uniformMatrix4fv(lines.u.uView, false, this.matrix); gl.uniform4f(lines.u.uRegion, ...this.clip);
+      gl.uniform1f(lines.u.uShift, this.shift);
+      gl.uniform1f(lines.u.uAlpha, 0.024 * Math.min(1.6, Math.max(0.4, this.region.w / 1000)) / (this.quality < 1 ? 0.6 : 1));
+      gl.drawArrays(gl.LINES, 0, this.lineCount);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+    gl.useProgram(sheet.p); gl.bindVertexArray(sheet.vao);
+    gl.uniform1i(sheet.u.uSheet, 1); gl.uniform1f(sheet.u.uFade, fade);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.activeTexture(gl.TEXTURE0);
   }
 
   program(vs, fs, attribute, values, size, divisor) {
@@ -281,17 +329,8 @@ export class Scene {
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.clearColor(0.039, 0.039, 0.063, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.bindTexture(gl.TEXTURE_2D, this.texture);
-    if (s.known > 0.005) {
-      const fade = Math.max(0, 1 - s.gather * 4) * smooth((s.unroll - 0.9) * 10);
-      const alpha = fade * s.known * 0.024 * Math.min(1.6, Math.max(0.4, r.w / 1000)) / (this.quality < 1 ? 0.6 : 1);
-      if (fade > 0) for (const group of this.lines) {
-        gl.useProgram(group.p); gl.bindVertexArray(group.vao);
-        gl.uniformMatrix4fv(group.u.uView, false, this.matrix); gl.uniform4f(group.u.uRegion, ...this.clip);
-        gl.uniform1f(group.u.uShift, this.shift); gl.uniform1f(group.u.uAlpha, alpha);
-        gl.uniform1f(group.u.uSteps, group.steps); gl.uniform1f(group.u.uSplit, this.greekColumn);
-        gl.drawArraysInstanced(gl.LINE_STRIP, 0, group.steps + 1, Math.round(group.count * Math.min(1, s.known * 1.2)));
-      }
-    }
+    const fade = s.known * Math.max(0, 1 - s.gather * 4) * smooth((s.unroll - 0.9) * 10);
+    if (fade > 0.004) this.drawKnown(fade);
     if (s.pairs > 0.005) {
       const u = this.common(this.ribbons), steps = 26;
       gl.uniform1f(u.uArc, -1); gl.uniform1f(u.uSteps, steps); gl.uniform1f(u.uAlpha, s.pairs);
