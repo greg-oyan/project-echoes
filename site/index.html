@@ -39,7 +39,7 @@
     <div class="text">
       <h1>Project Echoes</h1>
       <p class="lead">A computer read the whole Bible in Hebrew, Aramaic and Greek, looking for verses that echo each other.</p>
-      <p class="actions"><a class="button" href="#unroll">Unroll it</a> <a class="quiet" href="#explore">Go to the pairs</a></p>
+      <p class="actions"><a class="button" href="#unroll">Unroll it</a> <a class="quiet" href="#explore">Go to the pairs</a> <a class="quiet" href="#between">Old Testament to New</a></p>
     </div>
   </section>
 
@@ -101,7 +101,7 @@
       <label class="search"><span class="sr">Search by verse, book or word</span>
         <input id="query" type="search" placeholder="Try Jonah, Psalm 52, or “milk and honey”" autocomplete="off" spellcheck="false"></label>
       <label class="pick"><span>Refrain</span> <select id="filter"></select></label>
-      <p id="count" role="status"></p>
+      <p class="found"><span id="count" role="status"></span> <button id="save" type="button">Download</button></p>
       <ol id="results" class="rows"></ol>
       <button id="more" type="button">Show more</button>
     </div>

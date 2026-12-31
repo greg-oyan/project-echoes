@@ -18,7 +18,12 @@ const json = (path) => fetch(path).then((r) => { if (!r.ok) throw new Error(path
 const bytes = (path) => fetch(path).then((r) => { if (!r.ok) throw new Error(path); return r.arrayBuffer(); });
 
 const [books, { categories, pairs, verses }, { leads, best }, degreeBuffer, knownBuffer] = await Promise.all(
-  [json('data/books.json'), json('data/pairs.json'), json('data/between.json'), bytes('data/degree.bin'), bytes('data/known.bin')]);
+  [json('data/books.json'), json('data/pairs.json'), json('data/between.json'), bytes('data/degree.bin'), bytes('data/known.bin')])
+  .catch((error) => {
+    document.documentElement.classList.add('flat', 'failed');
+    $('.hero .lead').after(el('p', { className: 'failure', role: 'alert' }, 'The verses didn’t load. Check your connection, then ', el('a', { href: '' }, 'try again'), '.'));
+    throw error;
+  });
 
 /* ---------- Verses and references ---------- */
 const refs = [], index = new Map();
@@ -220,6 +225,16 @@ for (const step of document.querySelectorAll('[data-lead]:not([data-plain])')) {
   $('h2', step).after(leadVerses(leads[leadAt(step.dataset.lead)]));
 }
 
+function linkTo(hash) {
+  const button = el('button', { type: 'button' }, 'Copy link');
+  button.onclick = async () => {
+    history.replaceState(null, '', hash);
+    try { await navigator.clipboard.writeText(location.href); button.textContent = 'Copied'; }
+    catch { button.textContent = 'Copy it from the address bar'; }
+    setTimeout(() => { button.textContent = 'Copy link'; }, 2500);
+  };
+  return button;
+}
 // On a phone the verses sit above the list, so go to them.
 const showCard = (section) => { if (narrow.matches) $(section).scrollIntoView(); };
 
@@ -247,7 +262,7 @@ function chooseLead(k, byHand) {
     el('div', { className: 'facts' },
       el('span', {}, 'Ranked ', el('b', {}, nth(all)), ' of 23,128 verses'),
       el('span', {}, 'Without English, ', el('b', {}, nth(greekOnly))),
-      el('span', { className: 'moves' }, move('Previous', go(-1)), move('Next', go(1)))));
+      el('span', { className: 'moves' }, move('Previous', go(-1)), move('Next', go(1)), linkTo(`#link=${`${lead.a}_${lead.b}`.replace(/[ :]/g, '.')}`))));
   $('#lead').scrollTop = 0;
   for (const button of document.querySelectorAll('#leadlist button')) {
     if (Number(button.dataset.lead) === k) button.setAttribute('aria-current', 'true'); else button.removeAttribute('aria-current');
@@ -275,6 +290,7 @@ function search() {
     return haystack[k].includes(q);
   });
   $('#count').textContent = found.length ? `${found.length.toLocaleString('en-US')} ${found.length === 1 ? 'pair' : 'pairs'}, strongest first` : 'No pairs match. Try a book name, or a single word.';
+  $('#save').hidden = !found.length;
   $('#results').replaceChildren(); shown = 0; showMore();
 }
 function showMore() {
@@ -306,7 +322,7 @@ function choose(k, byHand) {
       el('span', {}, 'Score ', el('b', {}, score.toFixed(2)), ' out of 1'),
       el('span', {}, runnerUp ? 'Runner-up: missed at least one check' : `Agreed on: ${agree.join(', ')}`),
       el('span', {}, categories[c][1]),
-      el('span', { className: 'moves' }, move('Previous', () => step(-1)), move('Next', () => step(1)), move('Surprise me', () => choose((Math.random() * pairs.length) | 0, true)))));
+      el('span', { className: 'moves' }, move('Previous', () => step(-1)), move('Next', () => step(1)), move('Surprise me', () => choose((Math.random() * pairs.length) | 0, true)), linkTo(`#pair=${pairKey(k)}`))));
   $('#pair').scrollTop = 0;
   for (const button of document.querySelectorAll('#results button')) {
     const on = Number(button.dataset.pair) === k;
@@ -316,6 +332,15 @@ function choose(k, byHand) {
 }
 function syncView() { for (const b of document.querySelectorAll('.view button')) b.setAttribute('aria-pressed', String(b.dataset.view === view.arrange)); }
 for (const b of document.querySelectorAll('.view button')) b.onclick = () => { view.arrange = b.dataset.view; syncView(); };
+// The pairs now listed, as a spreadsheet file.
+$('#save').onclick = () => {
+  const cell = (value) => `"${String(value).replaceAll('"', '""')}"`;
+  const rows = [['Verse 1', 'Verse 2', 'Score', 'Agreed on', 'Refrain', 'Runner-up', 'Verse 1 in English', 'Verse 2 in English'],
+    ...found.map((k) => { const [a, b, score, evidence, c, runnerUp] = pairs[k]; return [label(a), label(b), score, EVIDENCE.filter(([bit]) => evidence & bit).map(([, name]) => name).join(', '), categories[c][1], runnerUp ? 'yes' : 'no', verses[a].e, verses[b].e]; })];
+  const file = URL.createObjectURL(new Blob(['\ufeff' + rows.map((row) => row.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }));
+  el('a', { href: file, download: `project-echoes-${found.length}-pairs.csv` }).click();
+  setTimeout(() => URL.revokeObjectURL(file), 1000);
+};
 $('#more').onclick = showMore;
 $('#query').oninput = search;
 $('#filter').onchange = (event) => { view.filter = Number(event.target.value); search(); };

@@ -127,6 +127,26 @@ test("still shows every pair when the drawing can't run", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("the listed pairs can be downloaded, and a pair's link copied", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: site });
+  await open(page, "#explore");
+  await page.getByRole("searchbox").fill("Jonah");
+  const [count] = (await page.locator("#count").textContent()).split(" ");
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download" }).click()]);
+  expect(file.suggestedFilename()).toBe(`project-echoes-${count}-pairs.csv`);
+  const lines = readFileSync(await file.path(), "utf8").split("\r\n");
+  expect(lines).toHaveLength(Number(count) + 1);
+  expect(lines[1]).toContain("Jonah");
+  await page.locator("#lead").getByRole("button", { name: "Copy link" }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/#link=2PE\.2\.22_1KI\.22\.38$/);
+});
+
+test("says so when the verses can't be loaded", async ({ page }) => {
+  await page.route("**/data/pairs.json", (route) => route.abort());
+  await page.goto(site);
+  await expect(page.getByRole("alert")).toContainText("didn’t load");
+});
+
 test("the scroll unrolls as the reader scrolls", async ({ page }) => {
   await open(page);
   expect(await page.evaluate(() => window.echoes.scene.state.unroll)).toBe(0);
