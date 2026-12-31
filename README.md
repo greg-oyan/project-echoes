@@ -8,6 +8,8 @@ A research toolkit that compares Bible passages in Hebrew, Aramaic and Greek to 
 
 The site unrolls the whole Bible as a scroll of 31,156 verses and lets you read all 2,060 pairs the final run kept. Most turned out to be the Bible's refrains: the set phrases it uses to open a prophecy, title a psalm or change speakers.
 
+A second, separate search then compared the New Testament with the Greek Old Testament, by wording and by meaning. It found known links more often than wording alone did, and one unreviewed lead worth a specialist's attention: [2 Peter 2:22 and the death of King Ahab](https://greg-oyan.github.io/project-echoes/#link=2PE.2.22_1KI.22.38). See [the experiment](experiments/between_testaments/).
+
 ## What it does
 
 - Compares passages in Hebrew, Aramaic and Greek using preregistered methods.
@@ -23,7 +25,7 @@ It was tested first on connections scholars already know, with its settings fixe
 
 The completed `final-discovery-v1` run is frozen. The command-line toolkit and both local browser tools work. The quality gate passed 1,212 tests without local corpus data.
 
-Expert human review is incomplete. The full corpus and private research outputs are not included in this checkout. The public site shows references, scores and public-domain text only ([decision record](docs/decisions/0028-publish-the-final-discovery-pairs.md)).
+Expert human review is incomplete. The full corpus and private research outputs are not included in this checkout. The public site shows references, scores and openly licensed text only ([pairs](docs/decisions/0028-publish-the-final-discovery-pairs.md), [links between the Testaments](docs/decisions/0029-explore-links-between-the-testaments.md)).
 
 ## Run it locally
 

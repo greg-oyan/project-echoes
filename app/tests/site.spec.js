@@ -6,6 +6,7 @@ const site = "http://127.0.0.1:4174/";
 const data = (name) => readFileSync(new URL(`../../site/data/${name}`, import.meta.url));
 const { categories, pairs, verses } = JSON.parse(data("pairs.json"));
 const books = JSON.parse(data("books.json"));
+const { leads, best } = JSON.parse(data("between.json"));
 
 async function open(page, hash = "") {
   const errors = [];
@@ -30,7 +31,46 @@ test("publishes every pair, and nothing from the private research files", () => 
   const allowed = new Set(["o", "e", "r", "t"]);
   expect(Object.values(verses).every((verse) => Object.keys(verse).every((key) => allowed.has(key)))).toBe(true);
   expect(data("pairs.json").toString()).not.toMatch(/FDPAIR|FDEVID|_id"|gloss|sha256/i);
-  expect(readdirSync(new URL("../../site/data/", import.meta.url)).sort()).toEqual(["books.json", "degree.bin", "known.bin", "pairs.json"]);
+  expect(readdirSync(new URL("../../site/data/", import.meta.url)).sort()).toEqual(["between.json", "books.json", "degree.bin", "known.bin", "pairs.json"]);
+});
+
+test("keeps the second search apart from the 2,060 pairs", () => {
+  const verses = new Set(books.flatMap(([code, , chapters]) => chapters.flatMap((chapter, c) =>
+    (Array.isArray(chapter) ? chapter : Array.from({ length: chapter }, (_, k) => k + 1)).map((v) => `${code} ${c + 1}:${v}`))));
+  expect(leads).toHaveLength(29);
+  expect(best).toHaveLength(100);
+  expect(best.filter(([, , listed]) => listed)).toHaveLength(80);
+  const count = (kind) => leads.filter((lead) => lead.kind === kind).length;
+  expect(["promising", "nearly", "weak", "printed"].map(count)).toEqual([1, 3, 1, 24]);
+  expect(leads.filter((lead) => lead.place[1] <= 3)).toHaveLength(25);
+  for (const lead of leads) {
+    expect(verses.has(lead.a) && verses.has(lead.b)).toBe(true);
+    for (const text of [lead.ga, lead.ea, lead.gb, lead.eb]) expect(text.split("*").length % 2 === 1 && text.includes("*")).toBe(true);
+    expect(lead.noticed).toBeTruthy();
+  }
+});
+
+test("a lead between the Testaments can be opened, shared and stepped through", async ({ page }) => {
+  const errors = await open(page, "#link=2CO.8.21_PRO.3.4");
+  const card = page.locator("#lead");
+  await expect(card).toContainText("Proverbs 3:4");
+  await expect(card.locator("mark").first()).toBeVisible();
+  await card.getByRole("button", { name: "Next" }).press("Enter");
+  await expect(card).not.toContainText("Proverbs 3:4");
+  await page.getByRole("button", { name: /The dog, the sow and King Ahab/ }).click();
+  await expect(card).toContainText("Nobody was found linking");
+  await expect(page).toHaveURL(/#link=2PE\.2\.22_1KI\.22\.38$/);
+  expect(errors).toEqual([]);
+});
+
+test("on a phone, tapping a result brings its verses into view", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  for (const [list, card] of [["#results", "#pair"], ["#leadlist", "#lead"]]) {
+    await page.locator(`${list} button`).nth(12).click();
+    await expect(page.locator(`${card} h3`).first()).toBeInViewport();
+  }
 });
 
 test("searches by verse, book and word, and filters by refrain", async ({ page }) => {

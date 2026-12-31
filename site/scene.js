@@ -106,12 +106,13 @@ precision highp float;
 in vec4 vColor; out vec4 color;
 void main() { color = vColor; }`;
 const PAIR_VS = COMMON + LINK + `
-in vec4 aPair;             // verse, verse, refrain, stray
+in vec4 aPair;             // verse, verse, refrain, stray; for bridges: verse, verse, set, listed
 uniform vec2 uCentres[11];
-uniform float uAlpha, uSteps, uFocus, uChosenPair, uOnly, uExpose;
+uniform float uBridge, uAlpha, uSteps, uFocus, uChosenPair, uOnly, uExpose;
 out vec4 vColor; out float vSide, vT, vSeed; flat out float vChosen;
 void main() {
   float t = float(gl_VertexID >> 1) / uSteps, side = float(gl_VertexID & 1) * 2.0 - 1.0;
+  bool bridge = uBridge > 0.5;
   vec2 centre = uCentres[int(aPair.z)];
   int a = int(aPair.x), b = int(aPair.y);
   vec4 p = project(along(a, b, t, centre)), q = project(along(a, b, t + 0.012, centre));
@@ -122,12 +123,13 @@ void main() {
   float width = chosen ? 3.4 : 1.35;
   p.xy += n * side * width * uPx * p.w;
   gl_Position = p;
-  float alpha = on ? 0.30 : 0.018;
-  alpha *= mix(1.0, aPair.w > 0.5 ? 0.12 : 1.0, uGather);
+  float alpha = on ? (bridge ? 0.45 : 0.30) : (bridge ? 0.0 : 0.018);
+  alpha *= mix(1.0, aPair.w > 0.5 && !bridge ? 0.12 : 1.0, uGather);
   if (uChosenPair >= 0.0 && !chosen) alpha *= uOnly;
   alpha *= uExpose;
   if (chosen) alpha = 1.0;
-  vColor = vec4(chosen ? vec3(1.0, 0.62, 0.45) : vec3(1.0, 0.31, 0.2), alpha * uAlpha);
+  vec3 tint = bridge && aPair.w > 0.5 ? vec3(0.72, 0.5, 0.95) : vec3(1.0, 0.31, 0.2);
+  vColor = vec4(chosen ? vec3(1.0, 0.62, 0.45) : tint, alpha * uAlpha);
   vSide = side; vT = t; vSeed = fract(float(gl_InstanceID) * 0.754877); vChosen = chosen ? 1.0 : 0.0;
 }`;
 const PAIR_FS = `#version 300 es
@@ -148,14 +150,14 @@ const smooth = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 *
 export class Scene {
   static GAP = 9;
 
-  constructor(canvas, { books, degree, known, pairs, categories }) {
+  constructor(canvas, { books, degree, known, pairs, categories, bridges }) {
     this.canvas = canvas;
     const gl = this.gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
     if (!gl) throw new Error('WebGL2 is not available');
-    this.state = { unroll: 0, known: 0, pairs: 0, gather: 0, focus: -1, dim: 0, tilt: 1 };
+    this.state = { unroll: 0, known: 0, pairs: 0, bridges: 0, gather: 0, focus: -1, set: -1, dim: 0, tilt: 1 };
     this.region = { x: 0, y: 0, w: 1, h: 1 };
-    this.chosenPair = -1; this.only = 0.25; this.time = 0; this.quality = 1; this.slow = 0;
-    this.pairs = pairs;
+    this.chosenPair = -1; this.chosenBridge = -1; this.only = 0.25; this.time = 0; this.quality = 1; this.slow = 0;
+    this.pairs = pairs; this.bridges = bridges;
 
     // Columns: one per chapter, centred, so the unrolled scroll reads as a waveform.
     const n = degree.length, data = this.data = new Float32Array(256 * Math.ceil(n / 256) * 4);
@@ -211,6 +213,7 @@ export class Scene {
     const flat = new Float32Array(pairs.length * 4);
     pairs.forEach(([a, b, , , c], k) => flat.set([a, b, c, this.home(a) === c && this.home(b) === c ? 0 : 1], k * 4));
     this.ribbons = this.program(PAIR_VS, PAIR_FS, 'aPair', flat, 4, 1);
+    this.spans = this.program(PAIR_VS, PAIR_FS, 'aPair', new Float32Array(bridges.flat()), 4, 1);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
     this.resize();
   }
@@ -331,14 +334,9 @@ export class Scene {
     gl.bindTexture(gl.TEXTURE_2D, this.texture);
     const fade = s.known * Math.max(0, 1 - s.gather * 4) * smooth((s.unroll - 0.9) * 10);
     if (fade > 0.004) this.drawKnown(fade);
-    if (s.pairs > 0.005) {
-      const u = this.common(this.ribbons), steps = 26;
-      gl.uniform1f(u.uArc, -1); gl.uniform1f(u.uSteps, steps); gl.uniform1f(u.uAlpha, s.pairs);
-      gl.uniform1f(u.uFocus, s.focus); gl.uniform1f(u.uChosenPair, this.chosenPair); gl.uniform1f(u.uOnly, this.only);
-      gl.uniform2fv(u.uCentres, this.centres.flatMap((c) => [c.x, c.y]));
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (steps + 1) * 2, this.pairs.length);
-    }
-    const u = this.common(this.points), chosen = this.pairs[this.chosenPair];
+    if (s.pairs > 0.005) this.threads(this.ribbons, this.pairs.length, s.pairs, s.focus, this.chosenPair, 0);
+    if (s.bridges > 0.005) this.threads(this.spans, this.bridges.length, s.bridges, s.set, this.chosenBridge, 1);
+    const u = this.common(this.points), chosen = this.chosen;
     gl.uniform1f(u.uFocus, s.focus); gl.uniform1f(u.uDim, s.dim); gl.uniform1f(u.uDpr, this.dpr); gl.uniform1f(u.uLit, s.pairs);
     gl.uniform2f(u.uChosen, chosen ? chosen[0] : -1, chosen ? chosen[1] : -1);
     gl.drawArrays(gl.POINTS, 0, this.count);
@@ -346,6 +344,16 @@ export class Scene {
     this.slow = this.slow * 0.95 + (dt > 0.034 ? 0.05 : 0);
     if (!this.fixed && this.slow > 0.7 && this.quality > 0.55) { this.quality -= 0.2; this.slow = 0; this.resize(); }
   }
+
+  threads(program, count, alpha, focus, chosen, bridge) {
+    const gl = this.gl, u = this.common(program), steps = bridge ? 48 : 26;
+    gl.uniform1f(u.uArc, -1); gl.uniform1f(u.uSteps, steps); gl.uniform1f(u.uAlpha, alpha); gl.uniform1f(u.uBridge, bridge);
+    gl.uniform1f(u.uFocus, focus); gl.uniform1f(u.uChosenPair, chosen); gl.uniform1f(u.uOnly, this.only);
+    gl.uniform2fv(u.uCentres, this.centres.flatMap((c) => [c.x, c.y]));
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (steps + 1) * 2, count);
+  }
+
+  get chosen() { return this.pairs[this.chosenPair] || this.bridges[this.chosenBridge]; }
 
   // Where a verse sits on screen, for labels and for picking.
   locate(v) {
@@ -370,10 +378,9 @@ export class Scene {
     return [(cx + 1) / 2 * this.width, (1 - cy) / 2 * this.height];
   }
 
-  nearest(px, py, reach = 16, allow = () => true) {
+  nearest(px, py, reach = 16, among = this.members) {
     let best = -1, score = reach * reach;
-    for (const v of this.members) {
-      if (!allow(v)) continue;
+    for (const v of among) {
       const [x, y] = this.locate(v), d = (x - px) ** 2 + (y - py) ** 2;
       if (d < score) { score = d; best = v; }
     }

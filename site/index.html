@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Project Echoes: the refrains of the Bible, found by machine</title>
-<meta name="description" content="A computer read the whole Bible in Hebrew, Aramaic and Greek, looking for verses that echo each other. Unroll the scroll and explore the 2,060 pairs it found.">
+<meta name="description" content="A computer read the whole Bible in Hebrew, Aramaic and Greek, looking for verses that echo each other. Unroll the scroll, explore the 2,060 pairs it found, and see what a second search found between the Old Testament and the New.">
 <meta name="author" content="Greg Oyan">
 <meta name="theme-color" content="#0a0a10">
 <link rel="canonical" href="https://greg-oyan.github.io/project-echoes/">
@@ -28,6 +28,7 @@
   <a class="mark" href="#top">Project Echoes</a>
   <nav aria-label="Page">
     <a href="#explore">Explore</a>
+    <a href="#between">Old to New</a>
     <a href="#method">How it worked</a>
     <a href="https://greg-oyan.github.io/">Greg Oyan</a>
   </nav>
@@ -101,7 +102,7 @@
         <input id="query" type="search" placeholder="Try Jonah, Psalm 52, or “milk and honey”" autocomplete="off" spellcheck="false"></label>
       <label class="pick"><span>Refrain</span> <select id="filter"></select></label>
       <p id="count" role="status"></p>
-      <ol id="results"></ol>
+      <ol id="results" class="rows"></ol>
       <button id="more" type="button">Show more</button>
     </div>
     <div class="reader">
@@ -109,7 +110,75 @@
         <button type="button" data-view="strip" aria-pressed="true">Bible order</button>
         <button type="button" data-view="gather" aria-pressed="false">By refrain</button>
       </div>
-      <article id="pair" tabindex="-1" aria-live="polite"></article>
+      <article id="pair" class="card" tabindex="-1" aria-live="polite"></article>
+    </div>
+  </section>
+
+  <section class="step" id="between" data-scene="between">
+    <div class="text">
+      <h2>None of those pairs joins the Old Testament to the New</h2>
+      <p>The Old Testament is in Hebrew and Aramaic. The New is in Greek. Compare the words themselves and they rarely meet.</p>
+      <p>There was a bridge, though. By the time of Jesus the Hebrew Bible had been translated into Greek, and New Testament writers often quoted that translation. So a second search compared the two in Greek, by wording and by meaning.</p>
+    </div>
+  </section>
+
+  <section class="step long" data-scene="between" data-set="0">
+    <div class="text">
+      <h2>First, could it find what readers already knew?</h2>
+      <p>Its settings were chosen on the book of Hebrews and then locked. After that it tried 25 books it hadn’t been tuned on, ranking all 23,128 verses of the Greek Old Testament for each verse.</p>
+      <table class="bars">
+        <caption>How often a known link was in its first ten guesses</caption>
+        <tr><th scope="row">By chance</th><td style="--w: 1.3">1%</td></tr>
+        <tr><th scope="row">Rare words alone</th><td style="--w: 17.2">17%</td></tr>
+        <tr><th scope="row">Words and meaning</th><td style="--w: 25.8">26%</td></tr>
+      </table>
+      <p>Direct quotations are easier, and there it reached 92%. Of its 100 best matches, 80 were already on a public list.</p>
+      <p class="key"><span class="listed-key">On the list</span> <span class="unlisted-key">Not on the list</span></p>
+    </div>
+  </section>
+
+  <section class="step refrain long" data-scene="between" data-set="1" data-lead="2CO 10:17">
+    <div class="text">
+      <h2>Some links only show in Greek</h2>
+      <p>Hannah’s song has lines in Greek that aren’t in the Hebrew. One of them is nearly Paul’s. Scholars had noticed. The search found it without being told.</p>
+    </div>
+  </section>
+
+  <section class="step refrain long" data-scene="between" data-set="1" data-lead="2PE 2:22">
+    <div class="text">
+      <h2>One is worth a closer look</h2>
+      <p>When King Ahab dies, the Greek Bible adds pigs to the dogs. Dog, pig and washing meet in only two of its verses: this one, and the prophecy behind it in 1 Kings 21:19.</p>
+    </div>
+  </section>
+
+  <section class="step refrain long" data-scene="between" data-set="1" data-lead="2PE 2:22" data-plain>
+    <div class="text">
+      <h2>A real echo, or just a proverb?</h2>
+      <div class="scales">
+        <div><h3>For it</h3><ul>
+          <li>The chapter in 2 Peter opens with false prophets. Ahab dies because he believed about 400 of them.</li>
+          <li>This word for pig is used nowhere else in the New Testament.</li>
+          <li>Take away every clue that came through English and the match is still first among 23,128 verses.</li>
+        </ul></div>
+        <div><h3>Against it</h3><ul>
+          <li>2 Peter calls the saying a proverb. The dog half is Proverbs 26:11, and the old story of Ahikar has a washed pig.</li>
+          <li>In Kings it’s the prostitutes who wash, not the pig.</li>
+          <li>Ancient writers often put dogs and pigs together.</li>
+        </ul></div>
+      </div>
+      <p>A search of commentaries and articles found nobody who links the two passages. That doesn’t mean nobody has, and no scholar has reviewed it.</p>
+      <a class="go" href="#leads">See all 29 leads</a>
+    </div>
+  </section>
+
+  <section id="leads" class="explore" data-scene="leads" data-set="1">
+    <div class="finder">
+      <h2>The 29 leads</h2>
+      <p>Claude, an AI assistant, read the 500 strongest matches missing from the public list, kept 29, and looked each one up. Most were in print already.</p>
+      <div id="leadlist"></div>
+    </div>
+    <div class="reader">
+      <article id="lead" class="card" tabindex="-1" aria-live="polite"></article>
     </div>
   </section>
 
@@ -132,12 +201,29 @@
         <p>The refrain groups were sorted afterwards by simple wording rules, so some placements are arguable.</p>
       </div>
     </div>
+    <h2 class="second">How the second search worked</h2>
+    <div class="columns">
+      <div>
+        <h3>It’s a separate experiment</h3>
+        <p>It came later and uses other methods, and nothing it found counts toward the 2,060. For each pair of verses it adds up three scores: the rare Greek words they share, how close a language model finds them in Greek, and how close another finds them in English.</p>
+      </div>
+      <div>
+        <h3>What was locked, and what was fixed later</h3>
+        <p>The settings were chosen on Hebrews, tried on Revelation, adjusted on Hebrews, then locked before the other 25 books were scored. Afterwards some verse numbers turned out to be misaligned. With those fixed and the settings untouched, the main score moved from 25.7% to 25.8%.</p>
+      </div>
+      <div>
+        <h3>What it leans on, and what’s missing</h3>
+        <p>Without its English half, a known link is in the first ten guesses 21% of the time, and 25 of the 29 leads still make the top three.</p>
+        <p>Ecclesiastes is missing from the Greek text it used. The other 471 matches haven’t been looked up, so they aren’t shown.</p>
+      </div>
+    </div>
     <footer>
       <p>Built by <a href="https://greg-oyan.github.io/">Greg Oyan</a>. <a href="https://github.com/greg-oyan/project-echoes">Code and full method</a>.</p>
       <details><summary>Sources and licenses</summary>
         <p>Hebrew and Aramaic: Westminster Leningrad Codex, public domain, with lemmas from the <a href="https://github.com/openscriptures/morphhb">Open Scriptures Hebrew Bible</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), shown without cantillation marks. Greek: Nestle 1904, public domain, with lemmas from <a href="https://github.com/biblicalhumanities/Nestle1904">Biblical Humanities</a> (CC0). English: World English Bible, public domain. It sometimes follows different manuscripts from the Greek shown beside it.</p>
         <p>Existing links: <a href="https://www.openbible.info/labs/cross-references/">Bible Cross References</a>, OpenBible.info (CC BY 4.0), snapshot of December 28, 2026, renumbered to the Hebrew verse system and filtered here to links with 15 or more votes. The run itself used the July 12, 2026 snapshot.</p>
         <p>The pairs were computed using <a href="https://github.com/Clear-Bible/macula-hebrew">MACULA Hebrew</a> and <a href="https://github.com/Clear-Bible/macula-greek">MACULA Greek</a> (CC BY 4.0), the Open Scriptures Hebrew Bible, and the multilingual-e5-small model (MIT). None of their annotations are reproduced here. Verse numbers follow the Hebrew and Greek editions; the English number is given where it differs.</p>
+        <p>Second search. Greek Old Testament: H. B. Swete’s edition, from <a href="https://github.com/nathans/lxx-swete">lxx-swete</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), with obvious typing errors corrected in the lines shown here. Its word forms: Open Scriptures <a href="https://github.com/openscriptures/GreekResources">GreekResources</a> (CC BY 4.0). Known quotations: <a href="https://github.com/ubsicap/ubs-open-license">UBS Parallel Passages</a> (CC BY-SA 4.0). Language models: SPhilBerta (Apache 2.0) and bge-small-en-v1.5 (MIT). The <a href="data/between.json">data behind that section</a> is shared under CC BY-SA 4.0. Its <a href="https://github.com/greg-oyan/project-echoes/tree/main/experiments/between_testaments">method, code and results</a> are public.</p>
         <p>Typefaces: Hanken Grotesk, Literata and Noto Serif Hebrew, under the SIL Open Font License.</p>
       </details>
     </footer>

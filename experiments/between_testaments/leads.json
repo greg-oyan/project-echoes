@@ -1,0 +1,668 @@
+{
+ "about": "The 29 leads read by hand, in the order the site shows them. *Stars* mark the words the two verses share. Verse numbers follow English Bibles. The Greek is Swete's, from lxx-swete (CC BY-SA 4.0), with an ellipsis where it is cut. not_marked lists shared words too plain to mark. This file is CC BY-SA 4.0.",
+ "corrections": [
+  [
+   "1KI",
+   22,
+   38,
+   "αἰ",
+   "αἱ"
+  ],
+  [
+   "1KI",
+   22,
+   38,
+   "αἳματι",
+   "αἵματι"
+  ],
+  [
+   "1KI",
+   20,
+   19,
+   "κύωες",
+   "κύνες"
+  ],
+  [
+   "1KI",
+   20,
+   19,
+   "πόρωαι",
+   "πόρναι"
+  ],
+  [
+   "ISA",
+   42,
+   16,
+   "εἷς",
+   "εἰς"
+  ],
+  [
+   "1SA",
+   2,
+   10,
+   "ἁλλ’",
+   "ἀλλ’"
+  ],
+  [
+   "GEN",
+   22,
+   4,
+   "ἷεν",
+   "ἴδεν"
+  ],
+  [
+   "ISA",
+   26,
+   17,
+   "ἦ",
+   "ἡ"
+  ],
+  [
+   "EXO",
+   1,
+   7,
+   "’lσραὴλ",
+   "Ἰσραὴλ"
+  ],
+  [
+   "EXO",
+   1,
+   7,
+   "ἐπληθύνθη’σαν",
+   "ἐπληθύνθησαν"
+  ],
+  [
+   "DAN",
+   5,
+   29,
+   "εἶ. πεν",
+   "εἶπεν"
+  ],
+  [
+   "GEN",
+   41,
+   54,
+   "ἴτη",
+   "ἔτη"
+  ],
+  [
+   "GEN",
+   41,
+   54,
+   "πόσῃ",
+   "πάσῃ"
+  ]
+ ],
+ "leads": [
+  {
+   "new": [
+    "2PE",
+    2,
+    22
+   ],
+   "old": [
+    "1KI",
+    22,
+    38
+   ],
+   "verdict": "promising",
+   "title": "The dog, the sow and King Ahab",
+   "note": "Dogs, pigs and washing come together at Ahab’s death, but only in the Greek. The Hebrew has the dogs alone, so an English Bible hides the match.",
+   "noticed": "Partly. Callan (2009) notes that the Greek of Kings adds pigs, as an example of dogs and pigs together. Nobody was found linking the two passages.",
+   "english_new": "But it has happened to them according to the true proverb, “The *dog* turns to his own vomit again,” and “the *sow* that has *washed* to wallowing in the mire.”",
+   "greek_old": "καὶ ἀπένιψαν τὸ αἷμα ἐπὶ τὴν κρήνην Σαμαρείας, καὶ ἐξέλιξαν αἱ *ὕες* καὶ οἱ *κύνες* τὸ αἷμα· καὶ αἱ πόρναι *ἐλούσαντο* ἐν τῷ αἵματι, κατὰ τὸ ῥῆμα Κυρίου ὃ ἐλάλησεν.",
+   "english_old": "And they washed away the blood at the pool of Samaria, and the *pigs* and the *dogs* licked up the blood, and the prostitutes *washed* in the blood, according to the word the Lord had spoken.",
+   "translated_from_greek": true,
+   "link": [
+    "Callan’s article",
+    "https://www.bsw.org/biblica/vol-90-2009/comparison-of-humans-to-animals-in-2-peter-2-10b-22/12/article-p111.html"
+   ]
+  },
+  {
+   "new": [
+    "ACT",
+    16,
+    23
+   ],
+   "old": [
+    "GEN",
+    40,
+    3
+   ],
+   "verdict": "weak",
+   "title": "Handed over to the jailer",
+   "note": "Paul and Silas are locked up under a jailer, like Pharaoh’s servants beside Joseph. The words are rare, but being jailed is an ordinary scene.",
+   "noticed": "Not found.",
+   "english_new": "When they had laid many stripes on them, they threw them into *prison*, charging the *jailer* to keep them safely,",
+   "greek_old": "καὶ ἔθετο αὐτοὺς ἐν *φυλακῇ* παρὰ τῷ *ἀρχιδεσμοφύλακι* εἰς τὸ δεσμωτήριον, εἰς τὸν τόπον οὗ Ἰωσὴφ ἀπῆκτο ἐκεῖ.",
+   "english_old": "And he put them in *prison* with the chief *jailer*, in the jail, the place where Joseph had been taken.",
+   "translated_from_greek": true
+  },
+  {
+   "new": [
+    "ACT",
+    19,
+    24
+   ],
+   "old": [
+    "JDG",
+    17,
+    4
+   ],
+   "verdict": "nearly",
+   "title": "A silversmith who makes idols",
+   "note": "The same rare word for silversmith. In both stories he is paid to make goods for a false god.",
+   "noticed": "Nearly. Barnes’s notes on Acts cite the next verse, Judges 17:5. The word is also in Jeremiah 6:29.",
+   "english_new": "For a certain man named Demetrius, a *silversmith* who made silver shrines of Artemis, brought no little business to the craftsmen,",
+   "greek_old": "… καὶ ἔδωκεν αὐτὸ *ἀργυροκόπῳ,* καὶ ἐποίησεν αὐτὸ γλυπτὸν καὶ χωνευτόν· καὶ ἐγενήθη ἐν οἴκῳ Μειχαία.",
+   "english_old": "When he restored the money to his mother, his mother took two hundred pieces of silver, and gave them to a *silversmith*, who made a carved image and a molten image out of it. It was in the house of Micah."
+  },
+  {
+   "new": [
+    "ROM",
+    2,
+    19
+   ],
+   "old": [
+    "ISA",
+    42,
+    16
+   ],
+   "verdict": "nearly",
+   "title": "Guiding the blind",
+   "note": "Leading the blind and giving light in the dark. In Isaiah that is God’s own work.",
+   "noticed": "Nearly. An old cross-reference list links Isaiah 42:19 with this part of Romans.",
+   "english_new": "and are confident that you yourself are a guide of the *blind*, a *light* to those who are in *darkness*,",
+   "greek_old": "καὶ ἄξω *τυφλοὺς* ἐν ὁδῷ ᾗ οὐκ ἔγνωσαν … ποιήσω αὐτοῖς τὸ *σκότος* εἰς *φῶς,* …",
+   "english_old": "I will bring the *blind* by a way that they don’t know. I will lead them in paths that they don’t know. I will make *darkness* *light* before them, and crooked places straight. I will do these things, and I will not forsake them."
+  },
+  {
+   "new": [
+    "MRK",
+    2,
+    18
+   ],
+   "old": [
+    "ISA",
+    58,
+    3
+   ],
+   "verdict": "nearly",
+   "title": "Why do we fast?",
+   "note": "A complaint about fasting that opens with the same question.",
+   "noticed": "Nearly. An old cross-reference list links Isaiah 58 with the same scene in Luke 5:33.",
+   "english_new": "John’s disciples and the Pharisees were *fasting*, and they came and asked him, “*Why* do John’s disciples and the disciples of the Pharisees *fast*, but your disciples don’t *fast*?”",
+   "greek_old": "λέγοντες *Τί* ὅτι *ἐνηστεύσαμεν* καὶ οὐκ εἶδες; ἐταπεινώσαμεν τὰς ψυχὰς ἡμῶν καὶ οὐ προσέσχες; …",
+   "english_old": "‘*Why* have we *fasted*,’ they say, ‘and you don’t see? Why have we afflicted our soul, and you don’t notice?’ “Behold, in the day of your fast you find pleasure, and oppress all your laborers.",
+   "not_marked": [
+    "λεγω"
+   ]
+  },
+  {
+   "new": [
+    "2CO",
+    10,
+    17
+   ],
+   "old": [
+    "1SA",
+    2,
+    10
+   ],
+   "verdict": "printed",
+   "title": "What to boast about",
+   "note": "The Greek of Hannah’s song has lines on boasting that the Hebrew lacks. Paul may be quoting them, or Jeremiah 9, which says nearly the same.",
+   "noticed": "Yes. Richard Hays (1997) and the Anchor commentary (1984) cite the Greek of Hannah’s song.",
+   "english_new": "But “he who *boasts*, let him *boast* in the Lord.”",
+   "greek_old": "… ἀλλ’ ἢ ἐν τούτῳ *καυχάσθω* ὁ *καυχώμενος,* καὶ γινώσκειν τὸν κύριον, …",
+   "english_old": "… but let the one who *boasts* *boast* in this: to understand and to know the Lord …",
+   "translated_from_greek": true
+  },
+  {
+   "new": [
+    "2CO",
+    8,
+    21
+   ],
+   "old": [
+    "PRO",
+    3,
+    4
+   ],
+   "verdict": "printed",
+   "title": "Honorable to God and to people",
+   "note": "Nearly word for word in Greek. English Bibles follow the Hebrew of Proverbs, which says something else.",
+   "noticed": "Yes. Dunn, Keener and Furnish treat it as a quotation of the Greek Proverbs.",
+   "english_new": "Having *regard* for *honorable* things, not only *in the sight of* the Lord, but also *in the sight of* *men*.",
+   "greek_old": "καὶ *προνοοῦ* *καλὰ* *ἐνώπιον* Κυρίου καὶ *ἀνθρώπων.*",
+   "english_old": "And have *regard* for *honorable* things *in the sight of* the Lord and of *men*.",
+   "translated_from_greek": true
+  },
+  {
+   "new": [
+    "MAT",
+    21,
+    14
+   ],
+   "old": [
+    "2SA",
+    5,
+    8
+   ],
+   "verdict": "printed",
+   "title": "The blind and the lame in the temple",
+   "note": "The Greek of Samuel ends with a saying: the blind and the lame shall not enter the house of the Lord. In Matthew they come to Jesus there and he heals them.",
+   "noticed": "Yes. Commentaries on Matthew 21:14 discuss it, Garland’s among them.",
+   "english_new": "The *blind* and the *lame* came to him in the temple, and he healed them.",
+   "greek_old": "… διὰ τοῦτο ἐροῦσιν *τυφλοὶ* καὶ *χωλοὶ* οὐκ εἰσελεύσονται εἰς οἶκον κυρίου.",
+   "english_old": "… for this reason people will say, “The *blind* and the *lame* shall not enter the house of the Lord.”",
+   "translated_from_greek": true
+  },
+  {
+   "new": [
+    "LUK",
+    16,
+    23
+   ],
+   "old": [
+    "GEN",
+    22,
+    4
+   ],
+   "verdict": "printed",
+   "title": "Abraham, seen from far off",
+   "note": "Lifted eyes, Abraham, and something far away. In Genesis Abraham does the looking. In Luke the rich man looks at Abraham.",
+   "noticed": "Yes. Peter J. Williams of Tyndale House wrote about it in 2021.",
+   "english_new": "In Hades, he lifted up his *eyes*, being in torment, and *saw* *Abraham* *far off*, and Lazarus at his bosom.",
+   "greek_old": "καὶ ἀναβλέψας *Ἀβραὰμ* τοῖς *ὀφθαλμοῖς* *ἴδεν* τὸν τόπον *μακρόθεν·*",
+   "english_old": "On the third day *Abraham* lifted up his *eyes*, and *saw* the place *far off*."
+  },
+  {
+   "new": [
+    "LUK",
+    18,
+    33
+   ],
+   "old": [
+    "HOS",
+    6,
+    2
+   ],
+   "verdict": "printed",
+   "title": "On the third day",
+   "note": "Rising on the third day, in the same Greek words.",
+   "noticed": "Yes. A standard cross-reference. Adam Clarke gives it.",
+   "english_new": "They will scourge and kill him. On the *third* *day*, he will *rise* again.”",
+   "greek_old": "ὑγιάσει ἡμᾶς μετὰ δύο ἡμέρας· ἐν τῇ *ἡμέρᾳ* τῇ *τρίτῃ* καὶ *ἀναστησόμεθα,* καὶ ζησόμεθα ἐνώπιον αὐτοῦ,",
+   "english_old": "After two days he will revive us. On the *third* *day* he will *raise* us up, and we will live before him."
+  },
+  {
+   "new": [
+    "REV",
+    12,
+    2
+   ],
+   "old": [
+    "ISA",
+    26,
+    17
+   ],
+   "verdict": "printed",
+   "title": "Crying out in labor",
+   "note": "A pregnant woman crying out in pain, with the same Greek words.",
+   "noticed": "Yes. Commentaries and Bible Hub list it.",
+   "english_new": "She was with child. She *cried out* in *pain*, laboring to *give birth*.",
+   "greek_old": "καὶ ὡς ἡ *ὠδίνουσα* ἐγγίζει τοῦ *τεκεῖν,* καὶ ἐπὶ τῇ *ὠδῖνι* αὐτῆς *ἐκέκραξεν,* οὕτως ἐγενήθημεν τῷ ἀγαπητῷ σου.",
+   "english_old": "Just as a woman with child, who draws near the time of her *delivery*, is in *pain* and *cries out* in her *pangs*, so we have been before you, Yahweh."
+  },
+  {
+   "new": [
+    "LUK",
+    23,
+    31
+   ],
+   "old": [
+    "EZK",
+    17,
+    24
+   ],
+   "verdict": "printed",
+   "title": "The green tree and the dry tree",
+   "note": "The same pair of trees, in a warning from Jesus and in a promise from Ezekiel.",
+   "noticed": "Yes. Fitzmyer, Bovon and Karris discuss it.",
+   "english_new": "For if they do these things in the green *tree*, what will be done in the *dry*?”",
+   "greek_old": "… καὶ ξηραίνων *ξύλον* χλωρὸν καὶ ἀναθάλλων *ξύλον* *ξηρόν.* ἐγὼ Κύριος λελάληκα καὶ ποιήσω.",
+   "english_old": "All the trees of the field will know that I, Yahweh, have brought down the high tree, have exalted the low tree, have dried up the green *tree*, and have made the *dry* *tree* flourish. “ ‘I, Yahweh, have spoken and have done it.’ ”"
+  },
+  {
+   "new": [
+    "REV",
+    7,
+    8
+   ],
+   "old": [
+    "NUM",
+    31,
+    5
+   ],
+   "verdict": "printed",
+   "title": "Twelve thousand from the tribes",
+   "note": "Men counted out tribe by tribe, twelve thousand at a time. In Numbers they are armed for war.",
+   "noticed": "Yes. Revelation: Four Views (1997) and Keener (2000) cite this part of Numbers.",
+   "english_new": "of the *tribe* of Zebulun *twelve* *thousand*, of the *tribe* of Joseph *twelve* *thousand*, and of the *tribe* of Benjamin *twelve* *thousand* were sealed.",
+   "greek_old": "καὶ ἐξηρίθμησαν ἐκ τῶν χιλιάδων Ἰσραήλ, χιλίους ἐκ *φυλῆς·* *ιβ΄* *χιλιάδες,* ἐνωπλισμένοι εἰς παράταξιν.",
+   "english_old": "So there were delivered, out of the thousands of Israel, a thousand from every *tribe*, *twelve* *thousand* armed for war."
+  },
+  {
+   "new": [
+    "REV",
+    17,
+    9
+   ],
+   "old": [
+    "PRO",
+    9,
+    1
+   ],
+   "verdict": "printed",
+   "title": "Seven mountains, seven pillars",
+   "note": "A call for wisdom, then a woman seated on seven mountains. In Proverbs, Wisdom is a woman whose house has seven pillars. Rome’s seven hills explain Revelation better.",
+   "noticed": "Loosely. Warren Gage (1984) mentions both verses when he discusses a city on seven hills.",
+   "english_new": "Here is the mind that has *wisdom*. The *seven* heads are *seven* mountains on which the woman sits.",
+   "greek_old": "Ἡ *σοφία* οἰκοδόμησεν ἑαυτῇ οἶκον, καὶ ὑπήρεισεν στύλους *ἑπτά·*",
+   "english_old": "*Wisdom* has built her house. She has carved out her *seven* pillars."
+  },
+  {
+   "new": [
+    "ACT",
+    12,
+    24
+   ],
+   "old": [
+    "EXO",
+    1,
+    7
+   ],
+   "verdict": "printed",
+   "title": "Grew and multiplied",
+   "note": "First Israel in Egypt, then the word of God.",
+   "noticed": "Yes. Tannehill (1986) and others.",
+   "english_new": "But the word of God *grew* and *multiplied*.",
+   "greek_old": "οἱ δὲ υἱοὶ Ἰσραὴλ *ηὐξήθησαν* καὶ *ἐπληθύνθησαν* καὶ χυδαῖοι ἐγένοντο καὶ κατίσχυον σφόδρα σφόδρα· …",
+   "english_old": "The children of Israel were *fruitful*, and increased abundantly, and *multiplied*, and grew exceedingly mighty; and the land was filled with them."
+  },
+  {
+   "new": [
+    "MAT",
+    27,
+    12
+   ],
+   "old": [
+    "ISA",
+    36,
+    21
+   ],
+   "verdict": "printed",
+   "title": "Silent before the accuser",
+   "note": "Jesus says nothing to his accusers. Neither do Hezekiah’s men.",
+   "noticed": "Yes. Ulrich Luz lists it a few verses on, at Matthew 27:14.",
+   "english_new": "When he was accused by the chief priests and elders, he *answered* *nothing*.",
+   "greek_old": "καὶ ἐσιώπησαν, καὶ *οὐδεὶς* *ἀπεκρίθη* αὐτῷ λόγον, διὰ τὸ προστάξαι τὸν βασιλέα μηδένα ἀποκριθῆναι.",
+   "english_old": "But they remained silent, and said *nothing* in *reply*, for the king’s commandment was, “Don’t answer him.”"
+  },
+  {
+   "new": [
+    "MRK",
+    15,
+    17
+   ],
+   "old": [
+    "DAN",
+    5,
+    29
+   ],
+   "verdict": "printed",
+   "title": "Dressed in purple",
+   "note": "Clothed in purple, with something put on him. Daniel is being honored. Jesus is being mocked.",
+   "noticed": "Yes. Swete’s commentary on Mark (1909) cites Daniel 5 for the purple.",
+   "english_new": "They clothed him with *purple*, and weaving a crown of thorns, they *put it on* him.",
+   "greek_old": "καὶ εἶπεν Βαλτασάρ, καὶ ἐνέδυσαν τὸν Δανιὴλ *πορφύραν,* καὶ τὸν μανιάκην τὸν χρυσοῦν *περιέθηκαν* περὶ τὸν τράχηλον αὐτοῦ, …",
+   "english_old": "Then Belshazzar commanded, and they clothed Daniel with *purple*, and *put* a chain of gold about his neck, and made proclamation concerning him, that he should be the third ruler in the kingdom."
+  },
+  {
+   "new": [
+    "LUK",
+    6,
+    28
+   ],
+   "old": [
+    "PSA",
+    109,
+    28
+   ],
+   "verdict": "printed",
+   "title": "They curse, you bless",
+   "note": "A prayer in the psalm. A command from Jesus.",
+   "noticed": "Yes. Hühn listed it in 1900.",
+   "english_new": "*bless* those who *curse* you, and pray for those who mistreat you.",
+   "greek_old": "*καταράσονται* αὐτοί, καὶ σὺ *εὐλογήσεις·* …",
+   "english_old": "They may *curse*, but you *bless*. When they arise, they will be shamed, but your servant shall rejoice.",
+   "not_marked": [
+    "συ"
+   ]
+  },
+  {
+   "new": [
+    "MRK",
+    13,
+    27
+   ],
+   "old": [
+    "JER",
+    49,
+    36
+   ],
+   "verdict": "printed",
+   "title": "The four winds",
+   "note": "The four winds and the ends of the sky. In Jeremiah God scatters. In Mark he gathers.",
+   "noticed": "Yes. Utley (2013) cites it.",
+   "english_new": "Then he will send out his angels, and will gather together his chosen ones from the *four* *winds*, from the ends of the earth to the *ends* of the *sky*.",
+   "greek_old": "καὶ ἐπάξω ἐπὶ Αἰλὰμ *τέσσαρας* *ἀνέμους* ἐκ τῶν τεσσάρων *ἄκρων* τοῦ *οὐρανοῦ* καὶ διασπερῶ αὐτοὺς ἐν πᾶσιν τοῖς ἀνέμοις τούτοις, …",
+   "english_old": "I will bring on Elam the *four* *winds* from the four *quarters* of the *sky*, and will scatter them toward all those winds. There will be no nation where the outcasts of Elam will not come."
+  },
+  {
+   "new": [
+    "COL",
+    2,
+    3
+   ],
+   "old": [
+    "ISA",
+    33,
+    6
+   ],
+   "verdict": "printed",
+   "title": "Treasures of wisdom",
+   "note": "Wisdom, knowledge and treasure in one line.",
+   "noticed": "Yes. Calvin connects them.",
+   "english_new": "in whom all the *treasures* of *wisdom* and knowledge are hidden.",
+   "greek_old": "ἐν νόμῳ παραδοθήσονται, ἐν *θησαυροῖς* ἡ σωτηρία ἡμῶν, ἐκεῖ *σοφία* καὶ ἐπιστήμη καὶ εὐσέβεια πρὸς τὸν κύριον· …",
+   "english_old": "There will be stability in your times, abundance of salvation, *wisdom*, and knowledge. The fear of Yahweh is your *treasure*."
+  },
+  {
+   "new": [
+    "MAT",
+    12,
+    22
+   ],
+   "old": [
+    "EXO",
+    4,
+    11
+   ],
+   "verdict": "printed",
+   "title": "Who makes the mute and the blind?",
+   "note": "God asks Moses who makes people mute, seeing or blind. In Matthew, Jesus heals a man who is both.",
+   "noticed": "Yes. Hagner, Garland and Mitch cite it.",
+   "english_new": "Then one possessed by a demon, *blind* and *mute*, was brought to him and he healed him, so that the blind and *mute* man both spoke and *saw*.",
+   "greek_old": "… καὶ τίς ἐποίησεν δύσκωφον καὶ *κωφόν,* *βλέποντα* καὶ *τυφλόν;* οὐκ ἐγὼ ὁ θεός;",
+   "english_old": "Yahweh said to him, “Who made man’s mouth? Or who makes one mute, or *deaf*, or *seeing*, or *blind*? Isn’t it I, Yahweh?"
+  },
+  {
+   "new": [
+    "LUK",
+    15,
+    14
+   ],
+   "old": [
+    "GEN",
+    41,
+    54
+   ],
+   "verdict": "printed",
+   "title": "Famine in a far country",
+   "note": "The prodigal son goes hungry in much the same words as Joseph’s Egypt.",
+   "noticed": "Yes. An article by Gibbs (1954) compares the two famines.",
+   "english_new": "When he had spent all of it, there *arose* a severe *famine* in that country, and he *began* to be in need.",
+   "greek_old": "καὶ *ἤρξαντο* τὰ ἑπτὰ ἔτη τοῦ λιμοῦ ἔρχεσθαι, καθὰ εἶπεν καὶ *ἐγένετο* *λιμὸς* ἐν πάσῃ τῇ γῇ· …",
+   "english_old": "The seven years of famine *began* to come, just as Joseph had said. There *was* *famine* in all lands, but in all the land of Egypt there was bread."
+  },
+  {
+   "new": [
+    "MAT",
+    16,
+    9
+   ],
+   "old": [
+    "1SA",
+    21,
+    3
+   ],
+   "verdict": "printed",
+   "title": "Five loaves",
+   "note": "David asks a priest for five loaves. Jesus feeds a crowd with five.",
+   "noticed": "Yes. At least one blog makes the case from Mark 6.",
+   "english_new": "Don’t you yet perceive, neither remember the *five* *loaves* for the five thousand, and how many baskets you took up?",
+   "greek_old": "καὶ νῦν εἰσὶν ὑπὸ τὴν χεῖρά σου *πέντε* *ἄρτοι;* δὸς εἰς χεῖρά μου τὸ εὑρεθέν.",
+   "english_old": "Now therefore what is under your hand? Please give me *five* *loaves* of bread in my hand, or whatever is available.”"
+  },
+  {
+   "new": [
+    "MRK",
+    1,
+    10
+   ],
+   "old": [
+    "GEN",
+    8,
+    8
+   ],
+   "verdict": "printed",
+   "title": "A dove over the water",
+   "note": "Noah’s dove after the flood, and the Spirit at Jesus’ baptism.",
+   "noticed": "Yes. It is one of the oldest readings of the baptism.",
+   "english_new": "Immediately coming up from the *water*, he *saw* the heavens parting, and the Spirit descending on him like a *dove*.",
+   "greek_old": "καὶ ἀπέστειλεν τὴν *περιστερὰν* ὀπίσω αὐτοῦ *ἰδεῖν* εἰ κεκόπακεν τὸ *ὕδωρ* ἀπὸ τῆς γῆς.",
+   "english_old": "He himself sent out a *dove* to *see* if the *waters* were abated from the surface of the ground,"
+  },
+  {
+   "new": [
+    "MRK",
+    7,
+    30
+   ],
+   "old": [
+    "2KI",
+    4,
+    32
+   ],
+   "verdict": "printed",
+   "title": "The child on the bed",
+   "note": "Someone goes into a house and finds a child lying on a bed. Elisha’s is dead. The mother in Mark finds hers well.",
+   "noticed": "Yes. Donahue (2002) hears an echo of 2 Kings.",
+   "english_new": "She went away to her *house*, and found the child having been laid on the *bed*, with the demon gone out.",
+   "greek_old": "καὶ εἰσῆλθεν Ἐλεισαῖε εἰς τὸν *οἶκον,* καὶ ἰδοὺ τὸ παιδάριον τεθνηκώς, κεκοιμισμένον ἐπὶ τὴν *κλίνην* αὐτοῦ.",
+   "english_old": "When Elisha had come into the *house*, behold, the child was dead, and lying on his *bed*."
+  },
+  {
+   "new": [
+    "ACT",
+    5,
+    10
+   ],
+   "old": [
+    "2KI",
+    4,
+    37
+   ],
+   "verdict": "printed",
+   "title": "She fell at his feet",
+   "note": "A woman falls at a man’s feet and someone is carried out. In Kings it is her living son.",
+   "noticed": "Yes, but only as an example of a custom (Keener, Holladay).",
+   "english_new": "She *fell* down immediately at his *feet* and died. The young men *came in* and found her dead, and they carried her out and buried her by her husband.",
+   "greek_old": "καὶ *εἰσῆλθεν* ἡ γυνὴ καὶ *ἔπεσεν* ἐπὶ τοὺς *πόδας* αὐτοῦ καὶ προσεκύνησεν ἐπὶ τὴν γῆν, καὶ ἔλαβεν τὸν υἱὸν αὐτῆς καὶ ἐξῆλθεν.",
+   "english_old": "Then she *went in*, *fell* at his *feet*, and bowed herself to the ground; then she picked up her son, and went out."
+  },
+  {
+   "new": [
+    "JHN",
+    19,
+    9
+   ],
+   "old": [
+    "JOS",
+    9,
+    8
+   ],
+   "verdict": "printed",
+   "title": "“Where are you from?”",
+   "note": "Joshua and Jesus are one name in Greek. Joshua asks the question. Jesus is asked it. It could easily be chance.",
+   "noticed": "Yes. Keener lists it among the Bible’s “where are you from” questions.",
+   "english_new": "He entered into the Praetorium again, and said to *Jesus*, “*Where* are you from?” But *Jesus* gave him no answer.",
+   "greek_old": "καὶ εἶπαν πρὸς *Ἰησοῦν* οἰκέται σού ἐσμεν. καὶ εἶπεν πρὸς αὐτοὺς *Ἰησοῦς* *Πόθεν* ἐστέ, καὶ *πόθεν* παραγεγόνατε",
+   "english_old": "They said to *Joshua*, “We are your servants.” *Joshua* said to them, “Who are you? *Where* do you come from?”"
+  },
+  {
+   "new": [
+    "MRK",
+    5,
+    9
+   ],
+   "old": [
+    "GEN",
+    32,
+    27
+   ],
+   "verdict": "printed",
+   "title": "“What is your name?”",
+   "note": "Asked of Jacob after a night’s struggle, and of a demon before it is driven out. The words are common, so this is weak.",
+   "noticed": "Yes. Cited for the idea that knowing a name gives power.",
+   "english_new": "He asked him, “*What* is your *name*?” He said to him, “My *name* is Legion, for we are many.”",
+   "greek_old": "εἶπεν δὲ αὐτῷ *Τί* τὸ *ὄνομά* σού ἐστιν; ὁ δὲ εἶπεν Ἰακώβ.",
+   "english_old": "He said to him, “*What* is your *name*?” He said, “Jacob”."
+  },
+  {
+   "new": [
+    "REV",
+    16,
+    18
+   ],
+   "old": [
+    "PSA",
+    77,
+    18
+   ],
+   "verdict": "printed",
+   "title": "Thunder and a shaking earth",
+   "note": "The Bible’s usual way to describe God arriving.",
+   "noticed": "Yes. Beale’s commentary on Revelation cites the psalm for this storm language.",
+   "english_new": "There were lightnings, *sounds*, and *thunders*; and there was a great earthquake, such as has not happened since there were men on the earth, so great an earthquake, and so mighty.",
+   "greek_old": "*φωνὴ* τῆς *βροντῆς* σου ἐν τῷ τροχῷ, … ἐσαλεύθη καὶ ἔντρομος ἐγενήθη ἡ γῆ.",
+   "english_old": "The *voice* of your *thunder* was in the whirlwind. The lightnings lit up the world. The earth trembled and shook.",
+   "not_marked": [
+    "αστραπη",
+    "γινομαι"
+   ]
+  }
+ ]
+}

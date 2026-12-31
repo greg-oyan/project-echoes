@@ -17,8 +17,8 @@ const GEMS = [
 const json = (path) => fetch(path).then((r) => { if (!r.ok) throw new Error(path); return r.json(); });
 const bytes = (path) => fetch(path).then((r) => { if (!r.ok) throw new Error(path); return r.arrayBuffer(); });
 
-const [books, { categories, pairs, verses }, degreeBuffer, knownBuffer] = await Promise.all(
-  [json('data/books.json'), json('data/pairs.json'), bytes('data/degree.bin'), bytes('data/known.bin')]);
+const [books, { categories, pairs, verses }, { leads, best }, degreeBuffer, knownBuffer] = await Promise.all(
+  [json('data/books.json'), json('data/pairs.json'), json('data/between.json'), bytes('data/degree.bin'), bytes('data/known.bin')]);
 
 /* ---------- Verses and references ---------- */
 const refs = [], index = new Map();
@@ -44,10 +44,29 @@ function original(v, other) {
   return line;
 }
 
+/* ---------- The second search: Old Testament to New ---------- */
+for (const lead of leads) {
+  lead.old = index.get(lead.b); lead.new = index.get(lead.a);
+  // Leads are named as English Bibles number them, since that's where readers will look.
+  lead.names = [lead.english ? `${refs[lead.old].name} ${lead.english}` : label(lead.old), label(lead.new)];
+}
+const bridges = [...best.map(([a, b, listed]) => [index.get(b), index.get(a), 0, listed]), ...leads.map((lead) => [lead.old, lead.new, 1, 0])];
+const leadAt = (ref) => leads.findIndex((lead) => lead.a === ref);
+const KINDS = [['promising', 'Worth a closer look'], ['nearly', 'Nearly in print'], ['weak', 'Not found, but ordinary'], ['printed', 'Already in print']];
+// Text whose shared words are wrapped in stars. A Greek capital's breathing mark hangs to
+// its left, so it gets a little room.
+const marked = (text) => text.replace(/(^|[ *])(?=[Ἀ-ᾯ])(?=\p{Lu})/gu, '$1\u2009').split('*').map((part, k) => (k % 2 ? el('mark', {}, part) : part));
+function leadVerses(lead) {
+  const side = (name, note, greekText, english) => el('div', { className: 'verse' }, el('h3', {}, name, note ? el('small', {}, note) : ''),
+    el('p', { className: 'original', lang: 'grc' }, ...marked(greekText)), el('p', { className: 'english' }, ...marked(english)));
+  const old = [lead.greek && `${lead.greek} in the Greek`, lead.translated && 'translated from the Greek'].filter(Boolean).join(', ');
+  return el('div', { className: 'verses' }, side(lead.names[0], old, lead.gb, lead.eb), side(lead.names[1], '', lead.ga, lead.ea));
+}
+
 /* ---------- Scene ---------- */
 let scene = null;
 try {
-  scene = new Scene($('#stage'), { books, degree: new Uint8Array(degreeBuffer), known: new Uint16Array(knownBuffer), pairs, categories });
+  scene = new Scene($('#stage'), { books, degree: new Uint8Array(degreeBuffer), known: new Uint16Array(knownBuffer), pairs, categories, bridges });
 } catch (error) {
   console.warn('Showing the pairs without the drawing:', error.message);
   document.documentElement.classList.add('flat');
@@ -61,18 +80,21 @@ const SCENES = {
   gather: { unroll: 1, known: 0, pairs: 1, gather: 1, dim: 0.85 },
   other: { unroll: 1, known: 0, pairs: 1, gather: 0, dim: 0.8 },
   explore: { unroll: 1, known: 0, pairs: 1, gather: 0, dim: 0.7 },
+  between: { unroll: 1, known: 0, pairs: 0, bridges: 1, gather: 0, dim: 0.55 },
+  leads: { unroll: 1, known: 0, pairs: 0, bridges: 1, gather: 0, dim: 0.7 },
   rest: { unroll: 1, known: 0, pairs: 0.4, gather: 0, dim: 0.9 },
 };
 const steps = [...document.querySelectorAll('[data-scene]')];
 const target = { ...SCENES.roll, focus: -1 };
-const view = { arrange: 'strip', filter: -1, chosen: -1, gem: -1, step: steps[0] };
+const panels = new Set(['explore', 'leads']);
+const view = { lead: 0, arrange: 'strip', filter: -1, chosen: -1, gem: -1, step: steps[0] };
 
 function readScroll() {
   const middle = innerHeight * 0.5;
   let current = 0;
   steps.forEach((step, k) => { if (step.getBoundingClientRect().top <= middle) current = k; });
   const step = view.step = steps[current], next = steps[current + 1], name = step.dataset.scene;
-  Object.assign(target, SCENES[name]);
+  Object.assign(target, { bridges: 0 }, SCENES[name]);
   // Scrub the unrolling with the scroll itself, so the reader does the opening.
   if (next && name === 'roll' && next.dataset.scene === 'strip') {
     const through = 1 - (next.getBoundingClientRect().top - innerHeight * 0.1) / (innerHeight * 0.95);
@@ -85,6 +107,9 @@ function readScroll() {
     target.gather = view.arrange === 'gather' ? 1 : 0;
     target.focus = view.filter;
   }
+  target.set = Number(step.dataset.set ?? -1);
+  if (scene) scene.chosenBridge = name === 'leads' ? view.lead : step.dataset.lead ? leadAt(step.dataset.lead) : -1;
+  if (scene && scene.chosenBridge >= 0) scene.chosenBridge += best.length;
   if (scene) scene.chosenPair = name === 'explore' ? view.chosen : name === 'other' ? view.gem : -1;
   $('.bar').classList.toggle('solid', scrollY > innerHeight * 0.6);
 }
@@ -93,10 +118,12 @@ function frameRegion() {
   if (!scene) return;
   const w = innerWidth, h = innerHeight, name = view.step.dataset.scene, strip = target.unroll > 0.5 && target.gather < 0.5;
   let r;
-  if (narrow.matches) r = name === 'explore' ? { x: 0, y: 105, w, h: h * 0.27 } : { x: 0, y: h * 0.06, w, h: h * (name === 'roll' ? 0.5 : 0.42) };
-  else if (name === 'explore') { const left = $('.finder').offsetWidth; r = { x: left + 10, y: 60, w: w - left - 30, h: Math.max(h * 0.4, h - $('#pair').offsetHeight - 100) }; }
+  if (narrow.matches && (name === 'between' || name === 'leads')) r = { x: 0, y: 56, w, h: h * 0.44 - 56 };
+  else if (narrow.matches) r = name === 'explore' ? { x: 0, y: 105, w, h: h * 0.27 } : { x: 0, y: h * 0.06, w, h: h * (name === 'roll' ? 0.5 : 0.42) };
+  else if (panels.has(name)) { const left = $('.finder', view.step).offsetWidth; r = { x: left + 10, y: 60, w: w - left - 30, h: Math.max(h * (name === 'leads' ? 0.3 : 0.4), h - $('.card', view.step).offsetHeight - 100) }; }
   else {
-    const text = Math.min(w * 0.42, name === 'other' || view.step.dataset.focus ? 620 : 500);
+    const wide = name === 'other' || view.step.classList.contains('refrain');
+    const text = wide ? Math.min(w * 0.46, 620) : Math.min(w * 0.42, 500);
     r = { x: text, y: 50, w: w - text - 20, h: h - 80 };
   }
   if (name === 'rest') r = { x: 0, y: 0, w, h };
@@ -104,8 +131,9 @@ function frameRegion() {
   const first = scene.region.w <= 1;
   for (const key of 'xywh') scene.region[key] = first || Math.abs(r[key] - scene.region[key]) < 0.3 ? r[key] : scene.region[key] + (r[key] - scene.region[key]) * k;
   const glide = (key, value) => { scene[key] = scene[key] === undefined || Math.abs(value - scene[key]) < 0.3 ? value : scene[key] + (value - scene[key]) * k; };
-  glide('tall', strip && name === 'explore' ? 470 : 640);
-  glide('lookY', name === 'explore' ? -110 : 0);
+  const hanging = panels.has(name) || name === 'between';
+  glide('tall', strip && hanging ? 470 : 640);
+  glide('lookY', hanging ? -110 : 0);
 }
 
 /* ---------- Labels drawn over the scene ---------- */
@@ -136,12 +164,12 @@ function drawLabels() {
     b.style.opacity = focused ? 1 : 0.3;
     b.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, 0)`;
   }
-  const pair = pairs[scene.chosenPair];
+  const pair = scene.chosen, lead = leads[scene.chosenBridge - best.length];
   let last = null;
   tags.forEach((t, k) => {
     t.hidden = !pair;
     if (!pair) return;
-    const [x, y] = scene.locate(pair[k]); t.textContent = label(pair[k]);
+    const [x, y] = scene.locate(pair[k]); t.textContent = lead ? lead.names[k] : label(pair[k]);
     const near = last && Math.abs(last[0] - x) < 130 && Math.abs(last[1] - y) < 30;
     const half = t.offsetWidth / 2 + 6;
     t.style.transform = `translate(${Math.min(innerWidth - half, Math.max(half, x))}px, ${y - (near ? 50 : 24)}px) translate(-50%, -50%)`;
@@ -158,16 +186,16 @@ function frame(now) {
   if (view.step.dataset.scene === 'rest' && $('.method').getBoundingClientRect().top < 0) { labels.style.display = 'none'; return; }
   labels.style.display = '';
   const s = scene.state, ease = still.matches ? 1 : 1 - Math.exp(-dt * 4.2);
-  for (const key of ['known', 'pairs', 'gather', 'dim']) s[key] += (target[key] - s[key]) * ease;
+  for (const key of ['known', 'pairs', 'bridges', 'gather', 'dim']) s[key] += (target[key] - s[key]) * ease;
   s.unroll += (target.unroll - s.unroll) * (still.matches ? 1 : 1 - Math.exp(-dt * 9));
   if (Math.abs(target.unroll - s.unroll) < 0.0004) s.unroll = target.unroll;
-  s.focus = target.focus;
+  s.focus = target.focus; s.set = target.set;
   scene.draw(still.matches ? 0 : dt);
   drawLabels();
 }
 
 /* ---------- The story's refrains and hand-picked pairs ---------- */
-for (const step of document.querySelectorAll('.refrain')) {
+for (const step of document.querySelectorAll('[data-verses]')) {
   const list = el('ul', { className: 'lines' });
   for (const ref of step.dataset.verses.split(',')) {
     const v = index.get(ref);
@@ -187,6 +215,46 @@ for (const [a, b, title, note] of GEMS) {
   $('#gems').append(el('li', {}, button));
   if (view.gem < 0) view.gem = k;
 }
+
+for (const step of document.querySelectorAll('[data-lead]:not([data-plain])')) {
+  $('h2', step).after(leadVerses(leads[leadAt(step.dataset.lead)]));
+}
+
+// On a phone the verses sit above the list, so go to them.
+const showCard = (section) => { if (narrow.matches) $(section).scrollIntoView(); };
+
+/* ---------- Leads ---------- */
+const nth = (n) => `${n}${{ 1: 'st', 2: 'nd', 3: 'rd' }[n] || 'th'}`;
+for (const [kind, title] of KINDS) {
+  const rows = el('ul', { className: 'rows' });
+  leads.forEach((lead, k) => {
+    if (lead.kind !== kind) return;
+    const button = el('button', { type: 'button' }, el('strong', {}, lead.title), el('span', {}, lead.names.join(' and ')));
+    button.dataset.lead = k; button.onclick = () => { chooseLead(k, true); showCard('#leads'); };
+    rows.append(el('li', {}, button));
+  });
+  $('#leadlist').append(el('h3', {}, title), rows);
+}
+const leadOrder = [...document.querySelectorAll('#leadlist button')].map((b) => Number(b.dataset.lead));
+function chooseLead(k, byHand) {
+  view.lead = k;
+  const lead = leads[k], [all, greekOnly] = lead.place;
+  const go = (by) => () => chooseLead(leadOrder[(leadOrder.indexOf(k) + by + leads.length) % leads.length], true);
+  const move = (text, act) => el('button', { type: 'button', onclick: act }, text);
+  $('#lead').replaceChildren(
+    el('h3', { className: 'title' }, lead.title), el('p', { className: 'note' }, lead.note), leadVerses(lead),
+    el('p', { className: 'noticed' }, el('b', {}, 'Already known? '), lead.noticed, ...(lead.link ? [' ', el('a', { href: lead.link[1] }, lead.link[0])] : [])),
+    el('div', { className: 'facts' },
+      el('span', {}, 'Ranked ', el('b', {}, nth(all)), ' of 23,128 verses'),
+      el('span', {}, 'Without English, ', el('b', {}, nth(greekOnly))),
+      el('span', { className: 'moves' }, move('Previous', go(-1)), move('Next', go(1)))));
+  $('#lead').scrollTop = 0;
+  for (const button of document.querySelectorAll('#leadlist button')) {
+    if (Number(button.dataset.lead) === k) button.setAttribute('aria-current', 'true'); else button.removeAttribute('aria-current');
+  }
+  if (byHand) history.replaceState(null, '', `#link=${`${lead.a}_${lead.b}`.replace(/[ :]/g, '.')}`);
+}
+chooseLead(0);
 
 /* ---------- Explorer ---------- */
 const plain = (text) => text.toLowerCase().replace(/[’‘']/g, "'").replace(/[“”"]/g, '').replace(/\bpsalms\b/g, 'psalm');
@@ -212,7 +280,7 @@ function search() {
 function showMore() {
   for (const k of found.slice(shown, shown + 40)) {
     const [a, b] = pairs[k], button = el('button', { type: 'button' }, el('strong', {}, `${label(a)} and ${label(b)}`), el('span', {}, verses[a].e));
-    button.dataset.pair = k; button.onclick = () => choose(k, true);
+    button.dataset.pair = k; button.onclick = () => { choose(k, true); showCard('#explore'); };
     if (k === view.chosen) button.setAttribute('aria-current', 'true');
     $('#results').append(el('li', {}, button));
   }
@@ -253,8 +321,15 @@ $('#query').oninput = search;
 $('#filter').onchange = (event) => { view.filter = Number(event.target.value); search(); };
 
 function openLink() {
-  const match = location.hash.match(/^#pair=(\w+)\.(\d+)\.(\d+)_(\w+)\.(\d+)\.(\d+)$/);
+  const match = location.hash.match(/^#(pair|link)=(\w+)\.(\d+)\.(\d+)_(\w+)\.(\d+)\.(\d+)$/);
   if (!match) return false;
+  match.shift();
+  if (match[0] === 'link') {
+    const k = leads.findIndex((lead) => lead.a === `${match[1]} ${match[2]}:${match[3]}` && lead.b === `${match[4]} ${match[5]}:${match[6]}`);
+    if (k < 0) return false;
+    chooseLead(k); $('#leads').scrollIntoView({ behavior: 'instant' });
+    return true;
+  }
   const k = findPair(`${match[1]} ${match[2]}:${match[3]}`, `${match[4]} ${match[5]}:${match[6]}`);
   if (k < 0) return false;
   choose(k); $('#explore').scrollIntoView({ behavior: 'instant' });
@@ -266,17 +341,19 @@ openLink(); addEventListener('hashchange', openLink);
 /* ---------- Pointing at the scene ---------- */
 if (scene) {
   addEventListener('resize', () => scene.resize());
-  const busy = (event) => event.target.closest?.('.finder, #pair, .view, .bar, .text > *, #labels button, .method');
-  const pickable = () => ['explore', 'pairs', 'gather', 'other'].includes(view.step.dataset.scene);
+  const busy = (event) => event.target.closest?.('.finder, .card, .view, .bar, .text > *, #labels button, .method');
+  const ends = leads.flatMap((lead) => [lead.old, lead.new]);
+  const among = () => ({ explore: scene.members, pairs: scene.members, gather: scene.members, other: scene.members, leads: ends }[view.step.dataset.scene]);
   addEventListener('pointermove', (event) => {
-    const v = pickable() && event.pointerType === 'mouse' && !busy(event) ? scene.nearest(event.clientX, event.clientY) : -1;
+    const v = among() && event.pointerType === 'mouse' && !busy(event) ? scene.nearest(event.clientX, event.clientY, 16, among()) : -1;
     hover.hidden = v < 0; document.body.style.cursor = v < 0 ? '' : 'pointer';
-    if (v >= 0) { hover.textContent = label(v); hover.style.transform = `translate(${event.clientX}px, ${event.clientY - 26}px) translate(-50%, -50%)`; }
+    if (v >= 0) { hover.textContent = leads.flatMap((lead) => (among() !== ends ? [] : lead.old === v ? [lead.names[0]] : lead.new === v ? [lead.names[1]] : []))[0] || label(v); hover.style.transform = `translate(${event.clientX}px, ${event.clientY - 26}px) translate(-50%, -50%)`; }
   }, { passive: true });
   addEventListener('click', (event) => {
-    if (!pickable() || busy(event)) return;
-    const v = scene.nearest(event.clientX, event.clientY, 22);
+    if (!among() || busy(event)) return;
+    const v = scene.nearest(event.clientX, event.clientY, 22, among());
     if (v < 0) return;
+    if (among() === ends) { chooseLead(leads.findIndex((lead) => lead.old === v || lead.new === v), true); return; }
     view.filter = -1; $('#filter').value = -1; $('#query').value = label(v); search();
     if (found.length) choose(found[0], true);
     if (view.step.dataset.scene !== 'explore') $('#explore').scrollIntoView();

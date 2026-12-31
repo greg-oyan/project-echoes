@@ -84,3 +84,7 @@ dist/
 /app/playwright-report/
 /app/review_console/data/*
 !/app/review_console/data/sample_review_batch.json
+
+# Downloads and sentence vectors for the between-Testaments experiment
+experiments/between_testaments/sources/
+experiments/between_testaments/cache/
