@@ -231,7 +231,7 @@ def test_every_match_points_at_a_real_verse(site: dict[str, Any], word_links: Mo
                 "m", []
             ):
                 assert to in places and to[:3] in old and to in chapter["t"], here
-                assert 1 <= strength <= 99 and status in "qlnx-" and alone >= 1
+                assert 1 <= strength <= 99 and status in "qlnhxp-" and alone >= 1
                 assert {wording, meaning} <= set(range(1, 6))
                 assert (status != "-") or not works, "a cited match can't be called not found"
                 assert all(work < len(site["works"]) for work in works)
@@ -254,6 +254,19 @@ def test_every_match_points_at_a_real_verse(site: dict[str, Any], word_links: Mo
         for at, verse in enumerate(chapter["v"], 1) if code in old else ():
             for new, strength, status, _votes, _works, _place, *marks in verse.get("m", []):
                 assert pairs[new, f"{code}.{number}.{at}"] == (strength, status, *marks)
+
+
+def test_a_lead_s_label_agrees_with_its_note(site: dict[str, Any]) -> None:
+    fits = {"Yes": "nh", "Nearly": "xp", "Partly": "p", "Loosely": "p", "Not": "-"}
+    seen = 0
+    for chapter in site["chapters"].values():
+        for pair, note in chapter.get("d", {}).items():
+            new, old = pair.split()
+            rows = chapter["v"][int(new.split(".")[2]) - 1]["m"]
+            status = next(row[2] for row in rows if row[0] == old)
+            assert status in fits[note["noticed"].split()[0].strip(".,")], pair
+            seen += 1
+    assert seen == 40
 
 
 def test_underlines_agree_with_the_words_marked_by_hand(
@@ -302,7 +315,7 @@ def test_the_500_that_were_read_are_all_shown(site: dict[str, Any]) -> None:
     for new, old, kind, _strength, status, works, one, other, _, ours, theirs, *_ in finds:
         assert ((new, old) in leads) == (kind == "lead")
         assert ours[-1:] <= [len(one.split())] and theirs[-1:] <= [len(other.split())]
-        assert status in "nx-" and (status == "n") == bool(works)
+        assert status in "nhxp-" and (status == "n") == bool(works)
     strengths = [row[3] for row in finds]
     assert strengths == sorted(strengths, reverse=True)
     for ref in site["surprises"]:
