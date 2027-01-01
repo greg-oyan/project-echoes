@@ -156,7 +156,8 @@ export class Scene {
     if (!gl) throw new Error('WebGL2 is not available');
     this.state = { unroll: 0, known: 0, pairs: 0, bridges: 0, gather: 0, focus: -1, set: -1, dim: 0, tilt: 1 };
     this.region = { x: 0, y: 0, w: 1, h: 1 };
-    this.chosenPair = -1; this.chosenBridge = -1; this.only = 0.25; this.time = 0; this.quality = 1; this.slow = 0;
+    this.chosenPair = -1; this.chosenBridge = -1; this.only = 0.25; this.time = 0; this.quality = 1;
+    this.clock = 0; this.frames = 0; this.before = 0; this.tries = 0;
     this.pairs = pairs; this.bridges = bridges;
 
     // Columns: one per chapter, centred, so the unrolled scroll reads as a waveform.
@@ -325,9 +326,25 @@ export class Scene {
     return u;
   }
 
-  draw(dt) {
+  // Every 40 frames, see whether the machine keeps up, and draw fewer pixels if it doesn't. Where that
+  // is no help, the browser is holding frames back to save power, so go back to full sharpness.
+  keepUp(took) {
+    this.clock += took; this.frames += 1;
+    if (this.fixed || this.frames < 40) return;
+    const pace = this.clock / this.frames;
+    this.clock = this.frames = 0;
+    if (pace < 0.034) return;
+    if (this.before && pace > this.before * 0.9) {
+      this.quality = 1; this.before = 0; this.tries += 1;
+      this.fixed = this.tries > 1;
+    } else if (this.quality > 0.55) { this.before = pace; this.quality -= 0.2; } else return;
+    this.resize();
+  }
+
+  /* `dt` moves the animation on. `took` is how long the last frame really took. */
+  draw(dt, took = dt) {
     const gl = this.gl, s = this.state, r = this.region;
-    if (this.shrink) { this.shrink = false; this.resize(); }
+    this.keepUp(took);  // First, because a new size wipes the canvas.
     this.time += dt;
     this.matrix = this.camera();
     this.clip = [r.w / this.width, r.h / this.height, (2 * r.x + r.w) / this.width - 1, 1 - (2 * r.y + r.h) / this.height];
@@ -342,9 +359,6 @@ export class Scene {
     gl.uniform1f(u.uFocus, s.focus); gl.uniform1f(u.uDim, s.dim); gl.uniform1f(u.uDpr, this.dpr); gl.uniform1f(u.uLit, s.pairs);
     gl.uniform2f(u.uChosen, chosen ? chosen[0] : -1, chosen ? chosen[1] : -1);
     gl.drawArrays(gl.POINTS, 0, this.count);
-    // Ease off on machines that can't keep up. Resizing wipes the canvas, so it waits for the next frame.
-    this.slow = this.slow * 0.95 + (dt > 0.034 ? 0.05 : 0);
-    if (!this.fixed && this.slow > 0.7 && this.quality > 0.55) { this.quality -= 0.2; this.slow = 0; this.shrink = true; }
   }
 
   threads(program, count, alpha, focus, chosen, bridge) {

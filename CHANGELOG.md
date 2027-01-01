@@ -38,11 +38,12 @@ All notable changes to Project Echoes are recorded here. The format follows [Kee
   25.9%, and the typical place of a known link from 86th to 79th.
 - The verse lookup underlines English words that stand for the same Greek word, not words that look
   alike in English.
-- Notes on who had noticed each lead now name the verse where a commentary says it.
+- Notes on who had noticed each lead now name the verse where a commentary says it. M. R. James (1924)
+  is credited with hearing 1 Kings 22:38 behind another early Christian text.
 - On the front page, Hebrew words joined by a hyphen no longer go missing in Safari's engine.
 - On a phone held sideways the front page sets the text beside the drawing, at the right brightness.
-- The drawing comes back if the graphics card drops it, and no longer blinks when it lowers its
-  quality. Browsers without WebGL get still pictures, taken by `app/stills.mjs`.
+- The drawing comes back if the graphics card drops it, and lowers its quality only where that helps.
+  Browsers without WebGL get still pictures, taken by `app/stills.mjs`.
 - The lookup keeps the chosen verse in view in its chapter when the typeface loads late.
 
 ### Changed

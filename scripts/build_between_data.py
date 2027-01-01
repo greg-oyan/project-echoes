@@ -104,8 +104,8 @@ def main() -> None:
             entry["greek"] = f"{greek[1]}:{greek[2]}"
         if lead.get("translated_from_greek"):
             entry["translated"] = 1
-        if "link" in lead:
-            entry["link"] = lead["link"]
+        if "links" in lead:
+            entry["links"] = lead["links"]
         leads.append(entry)
 
     best = []

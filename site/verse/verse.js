@@ -259,7 +259,7 @@ function fromNew(match, ref, chapter) {
   return row;
 }
 const lookedInto = (lead) => el('div', { className: 'looked' }, el('p', {}, el('b', {}, leading(lead.title)), lead.note),
-  el('p', {}, el('b', {}, 'Noticed before? '), lead.noticed, ' ', el('a', { href: `../#link=${lead.at}` }, 'See them side by side')));
+  el('p', {}, el('b', {}, 'Noticed before? '), lead.noticed, ' ', ...(lead.links || []).flatMap(([text, to]) => [el('a', { href: to }, text), '. ']), el('a', { href: `../#link=${lead.at}` }, 'See the two side by side'), '.'));
 const sharedWords = (words) => el('p', { className: 'why' }, 'Shares ', ...words.map(([lemma, means]) => el('span', {}, el('i', { lang: 'grc' }, roomy(lemma)), means ? ` (${gloss(means)})` : '')));
 
 /* A New Testament verse that has this Old Testament one among its ten. */

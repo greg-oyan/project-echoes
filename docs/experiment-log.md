@@ -612,6 +612,7 @@
 - The list of 500 was drawn up again: 446 were on it before, and 54 were read for the first time. None
   became a lead. Five of the 40 leads are no longer on it, 2 Peter 2:22 among them.
 - The same audit checked each lead's "who noticed" against the texts of the commentaries used here.
-  Several were right in substance but named the wrong verse, and were corrected.
+  Several were right in substance but named the wrong verse, and were corrected. It also found that
+  M. R. James (1924) heard the strongest lead's verse, 1 Kings 22:38, behind a lost gospel.
 
 Substantive experiments are prohibited until their prerequisite milestones and data-governance gates pass.

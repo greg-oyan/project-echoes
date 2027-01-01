@@ -123,7 +123,9 @@ test("marks the shared Greek words, and switches to the wording from the Hebrew"
   await expect(first).toContainText("the dogs licked up his blood");
   await expect(first.locator(".english mark")).toHaveText(["dogs", "washed"]);
   await expect(first).toContainText("Nobody was found who says 2 Peter has Ahab in mind.");
-  await expect(first.getByRole("link", { name: "See them side by side" })).toHaveAttribute("href", "../#link=2PE.2.22_1KI.22.38");
+  await expect(first.getByRole("link", { name: /James’s note/ })).toHaveAttribute("href", /wikisource/);
+  await expect(first.getByRole("link", { name: "Callan’s article" })).toHaveAttribute("href", /bsw\.org/);
+  await expect(first.getByRole("link", { name: "See the two side by side" })).toHaveAttribute("href", "../#link=2PE.2.22_1KI.22.38");
 });
 
 test("keeps the verse in view in its chapter, even when the typeface comes late", async ({ page }) => {

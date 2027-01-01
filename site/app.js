@@ -188,7 +188,7 @@ let previous = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   if (document.hidden) return;
-  const dt = Math.min(0.1, (now - previous) / 1000 || 0.016); previous = now;
+  const took = (now - previous) / 1000 || 0.016, dt = Math.min(0.1, took); previous = now;
   readScroll(); frameRegion();
   if (view.step.dataset.scene === 'rest' && $('.method').getBoundingClientRect().top < 0) { labels.style.display = 'none'; return; }
   labels.style.display = '';
@@ -197,7 +197,7 @@ function frame(now) {
   s.unroll += (target.unroll - s.unroll) * (still.matches ? 1 : 1 - Math.exp(-dt * 9));
   if (Math.abs(target.unroll - s.unroll) < 0.0004) s.unroll = target.unroll;
   s.focus = target.focus; s.set = target.set;
-  scene.draw(still.matches ? 0 : dt);
+  scene.draw(still.matches ? 0 : dt, took < 2 ? took : 0.016);  // A longer gap means the page was out of sight.
   drawLabels();
 }
 
@@ -251,7 +251,7 @@ function chooseLead(k, byHand) {
   const move = (text, act) => el('button', { type: 'button', onclick: act }, text);
   $('#lead').replaceChildren(
     el('h3', { className: 'title' }, lead.title), el('p', { className: 'note' }, lead.note), leadVerses(lead),
-    el('p', { className: 'noticed' }, el('b', {}, 'Already known? '), lead.noticed, ...(lead.link ? [' ', el('a', { href: lead.link[1] }, lead.link[0])] : [])),
+    el('p', { className: 'noticed' }, el('b', {}, 'Already known? '), lead.noticed, ...(lead.links || []).flatMap(([text, to]) => [' ', el('a', { href: to }, text), '.'])),
     el('div', { className: 'facts' },
       el('span', {}, 'Ranked ', el('b', {}, nth(all)), ` of ${searched.toLocaleString('en-US')} verses`),
       el('span', {}, 'Without English, ', el('b', {}, nth(greekOnly))),
