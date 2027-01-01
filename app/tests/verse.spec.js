@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { allowClipboard } from "./clipboard.js";
 
 const home = "http://127.0.0.1:4174/verse/";
 const data = (name) => JSON.parse(readFileSync(new URL(`../../site/data/bible/${name}`, import.meta.url)));
@@ -11,7 +12,7 @@ async function open(page, hash = "") {
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
   await page.goto(home + hash);
-  await expect(page.locator("html")).toHaveClass(/ready/);
+  await expect(page.locator("html")).toHaveClass(/ready/, { timeout: 20000 });
   return errors;
 }
 const title = (page) => page.locator("#page h1");
@@ -106,6 +107,13 @@ test("shows an Old Testament verse from both sides, in the original too", async 
 test("marks the shared Greek words, and switches to the wording from the Hebrew", async ({ page }) => {
   await open(page, "#2PE.2.22");
   const first = page.locator(".match").first();
+  await expect(page.locator(".said .english mark")).toHaveText(["dog", "sow", "washed"]);
+  await expect(first.locator(".english mark")).toHaveText(["swine", "dogs", "washed"]);
+  const second = page.locator(".match").nth(1);
+  await expect(second).toContainText("Proverbs 26:11");
+  await second.click();
+  await expect(page.locator(".said .english mark")).toHaveText(["dog"]);
+  await first.click();
   await page.getByRole("button", { name: "Show Greek" }).click();
   await expect(first.locator(".original mark")).toHaveText([/ὗες/, /κύνες/, /ἐλούσαντο/]);
   await expect(page.locator(".said .original mark")).toHaveCount(3);
@@ -113,8 +121,20 @@ test("marks the shared Greek words, and switches to the wording from the Hebrew"
   await page.getByRole("button", { name: "From the Hebrew" }).click();
   await expect(first).not.toContainText("swine");
   await expect(first).toContainText("the dogs licked up his blood");
-  await expect(first).toContainText("Nobody was found linking the two passages.");
+  await expect(first.locator(".english mark")).toHaveText(["dogs", "washed"]);
+  await expect(first).toContainText("Nobody was found who says 2 Peter has Ahab in mind.");
   await expect(first.getByRole("link", { name: "See them side by side" })).toHaveAttribute("href", "../#link=2PE.2.22_1KI.22.38");
+});
+
+test("keeps the verse in view in its chapter, even when the typeface comes late", async ({ page }) => {
+  await page.route("**/literata-latin.woff2", async (route) => { await new Promise((done) => setTimeout(done, 1200)); await route.continue(); });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, "#2PE.2.22");
+  const inside = () => page.evaluate(() => {
+    const list = document.querySelector("#lines").getBoundingClientRect(), line = document.querySelector("#lines [aria-current]").getBoundingClientRect();
+    return document.fonts.check("1rem Literata") && line.top >= list.top && line.bottom <= list.bottom + 1;
+  });
+  await expect.poll(inside).toBe(true);
 });
 
 test("explains the verses that are missing from one edition or numbered another way", async ({ page }) => {
@@ -174,8 +194,8 @@ test("lists the 500 that were read, by what explains them and by book", async ({
   expect(errors).toEqual([]);
 });
 
-test("copies a link and the matches as text, and lands somewhere new on request", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: home });
+test("copies a link and the matches as text, and lands somewhere new on request", async ({ page, context, browserName }) => {
+  await allowClipboard({ page, context, browserName }, home);
   await open(page, "#MAT.12.5");
   await page.getByRole("button", { name: "Copy link" }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${home}#MAT.12.5`);

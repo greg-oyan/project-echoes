@@ -61,15 +61,7 @@ FROM_OSIS = dict(zip(OSIS, OLD + NEW, strict=True))
 # Brenton prints one Ezra-Nehemiah, the longer Esther, and Theodotion's Daniel.
 BRENTON = {"ESG": "EST", "DAG": "DAN"}
 LEMMA_FILES = {"JoshB": "JOS", "JudgB": "JDG", "2Esd": "EZR", "DanTh": "DAN"}
-SAME_WORD = {
-    "ουτω": "ουτωσ",
-    "ειπον": "λεγω",
-    "ενωπιον": "ενωπιοσ",
-    "δεικνυμι": "δεικνυω",
-    "τεσσερακοντα": "τεσσαρακοντα",
-    "χηροσ": "χηρα",
-    "ιεροσολυμα": "ιερουσαλημ",
-}
+HEADWORDS = json.loads((HERE / "headwords.json").read_text("utf-8"))
 TUNED_ON, TRIED_FIRST = "HEB", "REV"
 
 # Version 2, chosen on Hebrews alone and locked before the test. See protocol.md.
@@ -84,9 +76,16 @@ def bare(text: str) -> str:
     return "".join(c for c in letters if c.isalpha()).replace("ς", "σ")
 
 
-def headword(lemma: str) -> str:
+def headword(lemma: str, printed: str = "") -> str:
+    """The one headword a word is filed under here, whichever list it comes from."""
     lemma = re.sub(r"[a-z]+$", "", lemma)  # A Latin letter marks homonyms in one source.
-    return SAME_WORD.get(lemma, lemma)
+    return HEADWORDS["by_spelling"].get(printed) or HEADWORDS["same_word"].get(lemma, lemma)
+
+
+def new_headword(printed: str, lemma: str) -> str:
+    """The same for the New Testament, whose list spells a few names its own way."""
+    lemma = bare(lemma)
+    return headword(HEADWORDS["new_testament"].get(lemma, lemma), bare(printed))
 
 
 def verse_of(ref: str) -> Verse:
@@ -169,6 +168,80 @@ class Numbering:
         return found
 
 
+class Spellings:
+    """Which headword each printed word of the Greek Old Testament is a form of.
+
+    The lists of headwords follow a sister edition, which has some other words and breaks some
+    verses elsewhere. So a verse is lined up with its list word by word, and a word that has no
+    partner there gets the headword its spelling has in other verses."""
+
+    KNOWN, NEVER, GAP = 2.0, -9.0, -0.5
+
+    def __init__(self) -> None:
+        self.old: dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)
+        self.new: dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)
+        self._fits: dict[tuple[str, str], float] = {}
+
+    @staticmethod
+    def alike(printed: str, head: str) -> float:
+        pairs = enumerate(zip(printed, head, strict=False))
+        shorter = min(len(printed), len(head))
+        same = next((k for k, (a, b) in pairs if a != b), shorter)
+        return 2 * same / max(3, shorter) - 0.6 if same else -0.3
+
+    def fit(self, printed: str, head: str) -> float:
+        """How well a word suits a headword. Ask only when every verse has been counted."""
+        if (printed, head) not in self._fits:
+            seen, alike = self.old[printed], self.alike(printed, head)
+            least, share = (1, 0.02) if alike > 0 else (3, 0.05)
+            if printed == head or seen[head] >= max(least, share * seen.total()):
+                alike = self.KNOWN
+            elif seen.total() >= 3:
+                alike = self.NEVER
+            self._fits[printed, head] = alike
+        return self._fits[printed, head]
+
+    def usual(self, printed: str) -> str:
+        old, new = self.old[printed].most_common(1), self.new[printed].most_common(1)
+        if old and new and old[0][1] < 3:  # Too few to outvote the New Testament's list.
+            return max(new[0][0], old[0][0], key=lambda head: self.alike(printed, head))
+        return (old or new or [(printed, 0)])[0][0]
+
+    def headwords(self, printed: list[str], listed: list[str]) -> list[str]:
+        partners = self._line_up(printed, listed)
+        heads = [None if j is None else listed[j] for j in partners]
+        return [head or self.usual(word) for word, head in zip(printed, heads, strict=True)]
+
+    def _line_up(self, printed: list[str], listed: list[str]) -> list[int | None]:
+        n, m = len(printed), len(listed)
+        fits = [[self.fit(word, head) for head in listed] for word in printed]
+        if n == m and all(fits[i][i] > 0 for i in range(n)):
+            return list(range(n))
+        best = [[self.GAP * (i + j) for j in range(m + 1)] for i in range(n + 1)]
+        for i in range(n):
+            for j in range(m):
+                skip = max(best[i][j + 1], best[i + 1][j]) + self.GAP
+                best[i + 1][j + 1] = max(best[i][j] + fits[i][j], skip)
+        out: list[int | None] = [None] * n
+        i, j = n, m
+        while i and j:
+            if best[i][j] == best[i - 1][j - 1] + fits[i - 1][j - 1]:
+                i, j = i - 1, j - 1
+                out[i] = j if fits[i][j] > 0 else None
+            elif best[i][j] == best[i - 1][j] + self.GAP:
+                i -= 1
+            else:
+                j -= 1
+        # An odd spelling still counts where the words on both sides of it line up.
+        around = [-1, *out, m]
+        for i, (word, found) in enumerate(zip(printed, out, strict=True)):
+            before, after = around[i], around[i + 2]
+            missed = found is None and before is not None and after == before + 2
+            if missed and not self.new[word] and fits[i][before + 1] > self.NEVER:
+                out[i] = before + 1
+        return out
+
+
 class Texts:
     def __init__(self, sources: Path) -> None:
         self.numbering = Numbering()
@@ -183,7 +256,7 @@ class Texts:
                     chapter, verse = map(int, place.split(":"))
                     key = (FROM_OSIS[book.replace(" ", "")], chapter, verse)
                     self.new.setdefault(key, []).append(row[1])
-                    lemmas.setdefault(key, []).append(headword(bare(row[5])))
+                    lemmas.setdefault(key, []).append(new_headword(row[1], row[5]))
         self.english: dict[Verse, str] = {}
         for book, name in zip(OLD + NEW, ENGLISH_FILES, strict=True):
             for part in json.loads((sources / "english" / f"{name}.json").read_text("utf-8")):
@@ -195,7 +268,7 @@ class Texts:
         self.old_keys, self.new_keys = list(self.old), list(self.new)
         self.old_at = {key: i for i, key in enumerate(self.old_keys)}
         self.new_words = [lemmas[key] for key in self.new_keys]
-        self.old_words = self._old_lemmas(sources / "lemmas", lemmas)
+        self.old_words = self._old_headwords(sources / "lemmas")
         self.english_of: dict[Verse, Verse] = {}
         self._greek_of: dict[Verse, Verse] = {}
         for key in self.old_keys:
@@ -236,20 +309,41 @@ class Texts:
     def from_hebrew(self, key: Verse) -> Verse | None:
         return self.from_english(self.numbering.hebrew_to_english(key))
 
-    def _old_lemmas(self, folder: Path, new: dict[Verse, list[str]]) -> list[list[str]]:
-        """The lemma lists follow another edition, so match each to the verse it belongs to."""
-        lists: dict[Verse, list[str]] = {}
+    def _old_headwords(self, folder: Path) -> list[list[str]]:
+        """A headword for every printed word of every verse, in order."""
+        lists: dict[Verse, list[str]] = collections.defaultdict(list)
         for path in sorted(folder.glob("*.js")):
             book = LEMMA_FILES.get(path.stem) or FROM_OSIS.get(path.stem)
             if not book or path.stem in ("Josh", "Judg", "Dan", "DanOG", "Ezra", "Neh"):
                 continue
             for ref, words in json.loads(path.read_text("utf-8")).items():
                 _, chapter, verse = ref.split(".")
-                if number := re.sub(r"\D.*", "", verse):
-                    lists[book, int(chapter), int(number)] = [bare(w["lemma"]) for w in words]
-        form: dict[str, str] = {}
-        for key, words in self.new.items():
-            form.update(zip(map(bare, words), new[key], strict=True))
+                if number := re.sub(r"\D.*", "", verse):  # A verse 35a is part of 35.
+                    listed = [headword(bare(word["lemma"])) for word in words]
+                    lists[book, int(chapter), int(number)] += listed
+        printed = {key: [bare(word) for word in text.split()] for key, text in self.old.items()}
+        homes = self._homes(printed, lists)
+        spellings = Spellings()
+        for words, heads in zip(self.new.values(), self.new_words, strict=True):
+            for word, head in zip(words, heads, strict=True):
+                spellings.new[bare(word)][head] += 1
+        for key, words in printed.items():
+            if len(words) == len(lists.get(homes[key], [])):
+                for word, head in zip(words, lists[homes[key]], strict=True):
+                    spellings.old[word][head] += 1
+        out = []
+        for (book, chapter, verse), words in printed.items():
+            listed = lists.get(homes[book, chapter, verse], [])
+            here = HEADWORDS["in_place"].get(f"{book} {chapter}:{verse}", {})
+            found = zip(words, spellings.headwords(words, listed), strict=True)
+            out.append([here.get(word) or headword(head, word) for word, head in found])
+        return out
+
+    @staticmethod
+    def _homes(
+        printed: dict[Verse, list[str]], lists: dict[Verse, list[str]]
+    ) -> dict[Verse, Verse | None]:
+        """Which list goes with each verse: its own, unless another in the book suits it better."""
 
         def stems(words: list[str]) -> set[str]:
             return {word[:4] for word in words if len(word) >= 4}
@@ -258,26 +352,19 @@ class Texts:
             return len(a & b) / max(1, len(a | b))
 
         stem_of = {key: stems(words) for key, words in lists.items()}
-        in_book: dict[str, list[Verse]] = {}
+        in_book: dict[str, list[Verse]] = collections.defaultdict(list)
         for key in lists:
-            in_book.setdefault(key[0], []).append(key)
-        out = []
-        for key in self.old_keys:
-            words = [w for w in map(bare, self.old[key].split()) if w]
-            mine, score, home = stems(words), -1.0, key
-            if key in lists:
-                score = overlap(mine, stem_of[key])
+            in_book[key[0]].append(key)
+        out: dict[Verse, Verse | None] = {}
+        for key, words in printed.items():
+            mine = stems(words)
+            score, home = (overlap(mine, stem_of[key]) if key in lists else -1.0), key
             if score < 0.4:
-                options = ((overlap(mine, stem_of[k]), k) for k in in_book.get(key[0], []))
+                options = ((overlap(mine, stem_of[k]), k) for k in in_book[key[0]])
                 better = max(options, key=lambda option: option[0], default=(-1.0, key))
                 if better[0] > score + 0.1:
                     score, home = better
-            if score >= 0.2 and home in lists:
-                out.append([headword(word) for word in lists[home]])
-            elif len(mine) < 3 and key in lists:
-                out.append([headword(word) for word in lists[key]])
-            else:
-                out.append([form.get(word, word) for word in words])
+            out[key] = home if score >= 0.2 or (len(mine) < 3 and home in lists) else None
         return out
 
 

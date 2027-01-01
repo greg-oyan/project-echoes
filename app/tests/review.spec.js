@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { allowClipboard } from "./clipboard.js";
 
 const home = "http://127.0.0.1:4174/review/";
 const batch = JSON.parse(readFileSync(new URL("../../site/data/review.json", import.meta.url)));
@@ -10,7 +11,7 @@ async function open(page) {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(home);
-  await expect(page.locator("html")).toHaveClass(/ready/);
+  await expect(page.locator("html")).toHaveClass(/ready/, { timeout: 20000 });
   return errors;
 }
 
@@ -38,8 +39,8 @@ test("hides what the computer made of a pair until it has been judged", async ({
   expect(errors).toEqual([]);
 });
 
-test("remembers where a reviewer stopped, and hands over their answers", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: home });
+test("remembers where a reviewer stopped, and hands over their answers", async ({ page, context, browserName }) => {
+  await allowClipboard({ page, context, browserName }, home);
   await open(page);
   await page.getByRole("button", { name: "Start" }).click();
   await page.getByRole("button", { name: "Skip for now" }).click();

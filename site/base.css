@@ -82,3 +82,13 @@ footer details p { max-width: 75ch; margin-top: 0.75rem; }
 }
 @media (max-width: 380px) { .bar .mark { display: none; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
+
+/* On paper: dark on white, without the controls. */
+@media print {
+  :root { --ink: #fff; --raised: #fff; --line: #bbb; --text: #111; --soft: #444; --gold: #7a5200; --blue: #1f4e99; --red: #b3341a; color-scheme: light; }
+  body, body * { background: none !important; }
+  body *:not(mark):not(.kind) { color: #111 !important; }
+  .skip, .bar, .moves, .tools, .view, button:not(.who button) { display: none !important; }
+  h1, h2, h3 { break-after: avoid; }
+  p, li { orphans: 3; widows: 3; }
+}

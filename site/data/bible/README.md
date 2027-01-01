@@ -21,7 +21,8 @@ verse, in the order `books.json` gives.
 
 **`finds.json`** holds the 500 strongest matches that were on neither public list. Each row: New
 Testament verse, Old Testament verse, what seems to explain the match, strength, status, works that
-cite it, the two texts, the shared Greek words with their meanings, and for a lead what was found out.
+cite it, the two texts, the shared Greek words with their meanings, the words to underline in each
+text, and for a lead what was found out.
 
 **`MAT/1.json`** and so on, one file for each chapter. `v` lists its verses, each with:
 
@@ -48,8 +49,15 @@ A match in `m` is a list:
 4. votes on OpenBible.info, or `null`
 5. the works that cite it, by their place in `works`
 6. in a New Testament file: how alike the two are in wording and then in meaning, each from 1 to 5,
-   the place it would have without the comparison in English, and the rarer Greek words they share,
-   each with its places in the two Greek lines. In an Old Testament file: its place among the ten.
+   the place it would have without the comparison in English, and the rarer Greek words they share.
+   Each of those has its headword and its places in five lines: the Greek of the New Testament verse,
+   the Greek of the Old, and the English of `e` in the New, `s` in the Old and `e` in the Old. In an
+   Old Testament file: its place among the ten, then the words to underline in those three English
+   lines.
+
+Places count words from 0. In English a word is a run of letters and apostrophes. Which English word
+stands for which Greek one is worked out by a program (`scripts/word_links.py`), so now and then a
+word is missed or wrong.
 
 A link in `k` is the verse, how many more verses it runs, votes, works, and 1 if it is a quotation.
 

@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { allowClipboard } from "./clipboard.js";
 
 const site = "http://127.0.0.1:4174/";
 const data = (name) => readFileSync(new URL(`../../site/data/${name}`, import.meta.url));
@@ -12,7 +13,7 @@ async function open(page, hash = "") {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(site + hash);
-  await expect(page.locator("html")).toHaveClass(/ready/);
+  await expect(page.locator("html")).toHaveClass(/ready/, { timeout: 20000 });
   return errors;
 }
 
@@ -39,10 +40,10 @@ test("keeps the second search apart from the 2,060 pairs", () => {
     (Array.isArray(chapter) ? chapter : Array.from({ length: chapter }, (_, k) => k + 1)).map((v) => `${code} ${c + 1}:${v}`))));
   expect(leads).toHaveLength(40);
   expect(best).toHaveLength(100);
-  expect(best.filter(([, , listed]) => listed)).toHaveLength(83);
+  expect(best.filter(([, , listed]) => listed)).toHaveLength(84);
   const count = (kind) => leads.filter((lead) => lead.kind === kind).length;
   expect(["promising", "nearly", "weak", "printed"].map(count)).toEqual([3, 6, 3, 28]);
-  expect(leads.filter((lead) => lead.place[1] <= 3)).toHaveLength(37);
+  expect(leads.filter((lead) => lead.place[1] <= 3)).toHaveLength(35);
   for (const lead of leads) {
     expect(verses.has(lead.a) && verses.has(lead.b)).toBe(true);
     for (const text of [lead.ga, lead.ea, lead.gb, lead.eb]) expect(text.split("*").length % 2 === 1 && text.includes("*")).toBe(true);
@@ -58,7 +59,7 @@ test("a lead between the Testaments can be opened, shared and stepped through", 
   await card.getByRole("button", { name: "Next" }).press("Enter");
   await expect(card).not.toContainText("Proverbs 3:4");
   await page.getByRole("button", { name: /The dog, the sow and King Ahab/ }).click();
-  await expect(card).toContainText("Nobody was found linking");
+  await expect(card).toContainText("Nobody was found who says 2 Peter has Ahab in mind.");
   await expect(page).toHaveURL(/#link=2PE\.2\.22_1KI\.22\.38$/);
   expect(errors).toEqual([]);
 });
@@ -69,12 +70,12 @@ test("leads on to each verse's own page, under its English number", async ({ pag
   await expect(page).toHaveURL(/verse\/#PSA\.77\.18$/);
   await expect(page.locator("h1")).toHaveText("Psalm 77:18");
   await page.goto(site);
-  await expect(page.locator("html")).toHaveClass(/ready/);
+  await expect(page.locator("html")).toHaveClass(/ready/, { timeout: 20000 });
   for (const [name, heading] of [["500 strongest matches", "The 500 strongest matches that were on no list"], ["Judge them yourself", "Do these verses echo each other?"]]) {
     await page.locator("#leads").getByRole("link", { name }).click();
     await expect(page.locator("h1")).toHaveText(heading);
     await page.goBack();
-    await expect(page.locator("html")).toHaveClass(/ready/);
+    await expect(page.locator("html")).toHaveClass(/ready/, { timeout: 20000 });
   }
 });
 
@@ -130,9 +131,33 @@ test("a pair can be opened by keyboard, shared by link, and stepped through", as
   await expect(pair.getByRole("heading").first()).toHaveText(heading);
 });
 
-for (const width of [1440, 390]) {
-  test(`has no serious accessibility problems and fits at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 860 });
+test("draws every word of a pair in Hebrew", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page, "#pair=1SA.15.10_ISA.38.4");
+  await page.addStyleTag({ content: "#stage, #labels { display: none !important; }" });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(300);
+  // Safari's engine once left words out of the page while laying them out as usual, so look at the picture.
+  const shot = (await page.screenshot()).toString("base64");
+  const lit = await page.evaluate(async (png) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${png}`;
+    await image.decode();
+    const canvas = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height }), pen = canvas.getContext("2d");
+    pen.drawImage(image, 0, 0);
+    return [...document.querySelectorAll("#pair .original mark")].map((word) => {
+      const { x, y, width, height } = word.getBoundingClientRect(), { data } = pen.getImageData(x, y + height * 0.15, width, height * 0.55);
+      return data.filter((value, k) => k % 4 === 0 && value > 150).length;
+    });
+  }, shot);
+  expect(lit).toHaveLength(10);
+  expect(Math.min(...lit)).toBeGreaterThan(20);
+});
+
+for (const [width, height] of [[1440, 860], [1024, 768], [844, 390], [667, 375], [390, 860], [320, 568]]) {
+  test(`has no serious accessibility problems and fits at ${width} by ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await open(page);
     const { violations } = await new AxeBuilder({ page }).analyze();
@@ -150,11 +175,20 @@ test("still shows every pair when the drawing can't run", async ({ page }) => {
   await expect(page.locator("html")).toHaveClass(/flat/);
   await page.locator("#results button").nth(3).click();
   await expect(page.locator("#pair .verse")).toHaveCount(2);
+  const picture = page.locator("#still");
+  await expect(picture).toHaveAttribute("src", "stills/pairs.webp");
+  await page.getByRole("button", { name: "By refrain" }).click();
+  await expect(picture).toHaveAttribute("src", "stills/gather.webp");
+  for (const scene of ["roll", "strip", "known", "pairs", "between"]) {
+    await page.evaluate((name) => document.querySelector(`[data-scene="${name}"]`).scrollIntoView({ behavior: "instant" }), scene);
+    await expect(picture).toHaveAttribute("src", `stills/${scene}.webp`);
+    await expect.poll(() => picture.evaluate((image) => image.complete && image.naturalWidth)).toBe(1080);
+  }
   expect(errors).toEqual([]);
 });
 
-test("the listed pairs can be downloaded, and a pair's link copied", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: site });
+test("the listed pairs can be downloaded, and a pair's link copied", async ({ page, context, browserName }) => {
+  await allowClipboard({ page, context, browserName }, site);
   await open(page, "#explore");
   await page.getByRole("searchbox", { name: "Search by verse" }).fill("Jonah");
   const [count] = (await page.locator("#count").textContent()).split(" ");
@@ -173,9 +207,32 @@ test("says so when the verses can't be loaded", async ({ page }) => {
   await expect(page.getByRole("alert")).toContainText("didn’t load");
 });
 
+const canDraw = (page) => page.evaluate(() => Boolean(document.createElement("canvas").getContext("webgl2")));
+
 test("the scroll unrolls as the reader scrolls", async ({ page }) => {
   await open(page);
+  test.skip(!await canDraw(page), "This browser has no WebGL here.");
   expect(await page.evaluate(() => window.echoes.scene.state.unroll)).toBe(0);
   await page.evaluate(() => document.querySelector("#unroll").scrollIntoView({ behavior: "instant" }));
   await expect.poll(() => page.evaluate(() => window.echoes.scene.state.unroll), { timeout: 20000 }).toBe(1);
+});
+
+test("the drawing comes back after the graphics card drops it", async ({ page }) => {
+  const errors = await open(page);
+  test.skip(!await canDraw(page), "This browser has no WebGL here.");
+  const lit = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => {
+    const { scene } = window.echoes, { gl } = scene, { width, height } = scene.canvas, dots = new Uint8Array(width * height * 4);
+    scene.draw(0);
+    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, dots);
+    done(!gl.isContextLost() && dots.filter((value, k) => k % 4 < 3 && value > 90).length > 1000);
+  })));
+  await expect.poll(lit).toBe(true);
+  await page.evaluate(() => {
+    const lose = window.echoes.scene.gl.getExtension("WEBGL_lose_context");
+    lose.loseContext();
+    setTimeout(() => lose.restoreContext(), 200);
+  });
+  await expect.poll(() => page.evaluate(() => window.echoes.scene.gl.isContextLost())).toBe(true);
+  await expect.poll(lit, { timeout: 20000 }).toBe(true);
+  expect(errors).toEqual([]);
 });

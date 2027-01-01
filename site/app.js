@@ -2,7 +2,7 @@ import { Scene } from './scene.js';
 import { $, copier, el, json, marked } from './shared.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-const narrow = matchMedia('(max-width: 860px)');
+const narrow = matchMedia('(max-width: 860px) and (orientation: portrait), (max-width: 600px)');
 const EVIDENCE = [[1, 'shared words'], [2, 'grammar'], [4, 'word meanings'], [8, 'language model'], [16, 'story structure']];
 const GEMS = [
   ['GEN 29:16', '1SA 1:2', 'Two women, one household', 'Leah and Rachel; Hannah and Peninnah. The sentence naming them has the same shape.'],
@@ -12,6 +12,9 @@ const GEMS = [
   ['EXO 36:35', '2CH 3:14', 'Two veils', 'Blue, purple and cherubim: one for the tabernacle, one for Solomon’s temple.'],
   ['1KI 14:25', 'JER 39:1', 'Two kings come against Jerusalem', 'Shishak of Egypt, then Nebuchadnezzar of Babylon.'],
 ];
+
+// A link to one pair opens on its verses, so their typeface comes along with the data.
+if (location.hash.includes('=')) document.fonts.load('1rem Literata', 'aαἀ').catch(() => {});
 
 const bytes = (path) => fetch(path).then((r) => { if (!r.ok) throw new Error(path); return r.arrayBuffer(); });
 
@@ -46,6 +49,7 @@ function original(v, other) {
     line.append(shared.has(lemma) ? el('mark', {}, text) : text);
     previous = text;
   }
+  line.normalize();
   return line;
 }
 
@@ -67,8 +71,9 @@ function leadVerses(lead) {
 
 /* ---------- Scene ---------- */
 let scene = null;
+const build = () => new Scene($('#stage'), { books, degree: new Uint8Array(degreeBuffer), known: new Uint16Array(knownBuffer), pairs, categories, bridges });
 try {
-  scene = new Scene($('#stage'), { books, degree: new Uint8Array(degreeBuffer), known: new Uint16Array(knownBuffer), pairs, categories, bridges });
+  scene = build();
 } catch (error) {
   console.warn('Showing the pairs without the drawing:', error.message);
   document.documentElement.classList.add('flat');
@@ -361,6 +366,13 @@ openLink(); addEventListener('hashchange', openLink);
 /* ---------- Pointing at the scene ---------- */
 if (scene) {
   addEventListener('resize', () => scene.resize());
+  // A sleeping laptop or a busy graphics card can take the drawing away. Rebuild it where it was.
+  $('#stage').addEventListener('webglcontextlost', (event) => event.preventDefault());
+  $('#stage').addEventListener('webglcontextrestored', () => {
+    const { state, region, quality, fixed, time } = scene;
+    scene = Object.assign(build(), { state, region, quality, fixed, time });
+    scene.resize();
+  });
   const busy = (event) => event.target.closest?.('.finder, .card, .view, .bar, .text > *, #labels button, .method');
   const ends = leads.flatMap((lead) => [lead.old, lead.new]);
   const among = () => ({ explore: scene.members, pairs: scene.members, gather: scene.members, other: scene.members, leads: ends }[view.step.dataset.scene]);
@@ -380,8 +392,19 @@ if (scene) {
   });
   scene.fixed = new URLSearchParams(location.search).get('quality') === 'full';
   requestAnimationFrame(frame);
-  window.echoes = { scene, view, target };
+  window.echoes = { get scene() { return scene; }, view, target };
 } else {
-  addEventListener('scroll', () => $('.bar').classList.toggle('solid', scrollY > innerHeight * 0.6), { passive: true });
+  // Without WebGL, still pictures of the same scenes stand in. app/stills.mjs takes them.
+  const picture = el('img', { id: 'still', alt: '' });
+  const turn = () => {
+    readScroll();
+    const name = view.step.dataset.scene, same = { other: 'pairs', explore: view.arrange === 'gather' ? 'gather' : 'pairs', leads: 'between' };
+    const file = `stills/${same[name] || name}.webp`;
+    picture.hidden = name === 'rest'; picture.className = panels.has(name) ? 'beside' : '';
+    if (!picture.hidden && picture.getAttribute('src') !== file) picture.src = file;
+  };
+  $('#stage').replaceWith(picture);
+  for (const button of document.querySelectorAll('.view button')) button.addEventListener('click', turn);
+  addEventListener('scroll', turn, { passive: true }); turn();
 }
 document.documentElement.classList.add('ready');

@@ -6,9 +6,10 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
-from types import ModuleType, SimpleNamespace
+from types import ModuleType
 from typing import Any
 
 import pytest
@@ -35,6 +36,11 @@ def noted() -> ModuleType:
 @pytest.fixture(scope="module")
 def builder() -> ModuleType:
     return module("build_verse_data", ROOT / "scripts")
+
+
+@pytest.fixture(scope="module")
+def word_links() -> ModuleType:
+    return module("word_links", ROOT / "scripts")
 
 
 @pytest.fixture(scope="module")
@@ -121,13 +127,33 @@ def test_reads_the_usfm_files(builder: ModuleType, tmp_path: Path) -> None:
     }
 
 
-def test_headwords_find_their_places(builder: ModuleType) -> None:
-    tokens = ["καὶ", "ἔλουσαν", "τὸ", "αἷμα", "οἱ", "κύνες"]
-    words = ["και", "λουω", "ο", "αιμα", "ο", "κυων"]
-    form = {"κυνεσ": "κυων", "ελουσαν": "λουω"}
-    assert builder.place_words(tokens, words, form) == [0, 1, 2, 3, 4, 5]
-    # The sister edition lacks one word here and has an extra one.
-    assert builder.place_words(tokens, ["και", "αιμα", "ιδου", "κυων"], form)[1] == 3
+def test_learns_which_word_translates_which(word_links: ModuleType) -> None:
+    verses = [
+        (1, ["ο", "κυων", "τρεχω"], "the dog runs"),
+        (2, ["ο", "κυων", "πινω"], "the dog drinks"),
+        (3, ["ο", "υσ", "πινω"], "the sow drinks"),
+        (4, ["υσ", "ο", "λουω"], "swine washed the"),
+        (5, ["ο", "υσ", "τρεχω"], "the swine runs"),
+        (6, ["ο", "ανηρ", "λουω"], "the man is washing"),
+    ] * 3
+    verses = [((copy, number), *rest) for copy, (number, *rest) in enumerate(verses)]
+    links = word_links.WordLinks(verses, [("υσ", "sow swine"), ("κυων", "dog")])
+    found = {number: links.english((copy, number), [0, 1, 2]) for copy, number in links.start}
+    assert found == {1: [1, 2], 2: [1, 2], 3: [1, 2], 4: [0, 1], 5: [1, 2], 6: [1, 3]}
+    assert links.english("no such verse", [0]) == []
+
+
+def test_counts_words_and_endings(word_links: ModuleType) -> None:
+    assert word_links.words("“Don’t,” he said—twice: 2 Kings") == [
+        "Don’t",
+        "he",
+        "said",
+        "twice",
+        "Kings",
+    ]
+    for group in ("washed washing wash", "sought seek seeks", "honour honor", "city cities"):
+        assert len({word_links.stem(word) for word in group.split()}) == 1, group
+    assert word_links.small("The") and not word_links.small("sow")
 
 
 def test_strength_never_falls_as_the_score_rises(builder: ModuleType) -> None:
@@ -140,19 +166,6 @@ def test_strength_never_falls_as_the_score_rises(builder: ModuleType) -> None:
     strength = builder.strengths(matches, known)
     in_order = [strength[match.new, match.old] for match in matches]
     assert in_order == sorted(in_order) and in_order[0] < 15 and in_order[-1] > 85
-
-
-def test_learns_spellings_from_verses_that_line_up(builder: ModuleType) -> None:
-    first, second = ("GEN", 1, 1), ("GEN", 1, 2)
-    books = SimpleNamespace(
-        old_keys=[first, second],
-        old={first: "καὶ ἐκέκραξεν", second: "καὶ εἶδε φῶς"},
-        old_words=[["και", "κραζω"], ["και", "οραω"]],
-    )
-    words = builder.Glossary.__new__(builder.Glossary)
-    words.form = {}
-    words.learn(books)
-    assert words.form == {"και": "και", "εκεκραξεν": "κραζω"}, "a verse out of step teaches nothing"
 
 
 OLD_BOOKS = 39
@@ -185,7 +198,7 @@ def test_every_chapter_is_there_and_whole(site: dict[str, Any]) -> None:
     assert all(next(rest, None) is None for rest in english.values())
 
 
-def test_every_match_points_at_a_real_verse(site: dict[str, Any]) -> None:
+def test_every_match_points_at_a_real_verse(site: dict[str, Any], word_links: ModuleType) -> None:
     places = {
         f"{code}.{number}.{verse}"
         for code, _, counts in site["books"]
@@ -194,6 +207,17 @@ def test_every_match_points_at_a_real_verse(site: dict[str, Any]) -> None:
     }
     old = {code for code, *_ in site["books"][:OLD_BOOKS]}
     pairs: dict[tuple[str, str], tuple[Any, ...]] = {}
+
+    def fits(spots: list[int], text: str) -> bool:
+        """Whether these are words to underline: in order, and none of them small."""
+        words = word_links.words(text)
+        return spots == sorted(set(spots)) and all(not word_links.small(words[i]) for i in spots)
+
+    def verse_at(place: str) -> dict[str, Any]:
+        code, number, verse = place.split(".")
+        found: dict[str, Any] = site["chapters"][code, int(number)]["v"][int(verse) - 1]
+        return found
+
     for (code, number), chapter in site["chapters"].items():
         for at, verse in enumerate(chapter["v"], 1):
             here = f"{code}.{number}.{at}"
@@ -213,14 +237,56 @@ def test_every_match_points_at_a_real_verse(site: dict[str, Any]) -> None:
                 assert all(work < len(site["works"]) for work in works)
                 tokens = verse["g"].split(" ")
                 assert all(word in chapter["w"] for word, *_ in words)
-                assert all(spots and spots[-1] < len(tokens) for _, spots, _ in words)
-                pairs[here, to] = (strength, status)
+                assert all(spots and spots[-1] < len(tokens) for _, spots, *_ in words)
+                old_verse = verse_at(to)
+                greek = old_verse["g"].split(" ")
+                assert all(spots and spots[-1] < len(greek) for _, _, spots, *_ in words)
+                marks = [sorted({i for word in words for i in word[side]}) for side in (3, 4, 5)]
+                assert chapter["t"][to] == old_verse["s"]
+                for spots, text in zip(
+                    marks, (verse["e"], old_verse["s"], old_verse["e"]), strict=True
+                ):
+                    assert fits(spots, text), (here, to)
+                pairs[here, to] = (strength, status, *marks)
     assert len(pairs) == 79_420
     # The Old Testament files repeat the same matches from the other side.
     for (code, number), chapter in site["chapters"].items():
         for at, verse in enumerate(chapter["v"], 1) if code in old else ():
-            for new, strength, status, *_ in verse.get("m", []):
-                assert pairs[new, f"{code}.{number}.{at}"] == (strength, status)
+            for new, strength, status, _votes, _works, _place, *marks in verse.get("m", []):
+                assert pairs[new, f"{code}.{number}.{at}"] == (strength, status, *marks)
+
+
+def test_underlines_agree_with_the_words_marked_by_hand(
+    site: dict[str, Any], word_links: ModuleType
+) -> None:
+    right = wrong = missed = 0
+    for lead in load(EXPERIMENT / "leads.json")["leads"]:
+        (book, chapter, verse), old = lead["new"], ".".join(map(str, lead["old"]))
+        here = site["chapters"][book, chapter]["v"][verse - 1]
+        there = site["chapters"][lead["old"][0], lead["old"][1]]["v"][lead["old"][2] - 1]
+        words = next(match[8] for match in here["m"] if match[0] == old)
+        second = ("s", 4) if lead.get("translated_from_greek") else ("e", 5)
+        for text, side, marked in (
+            (here["e"], 3, lead["english_new"]),
+            (there[second[0]], second[1], lead["english_old"]),
+        ):
+            shown = {spot for word in words for spot in word[side]}
+            line = word_links.words(text)
+            for part in marked.split("…"):
+                pieces = [
+                    (word, piece.startswith("*"))
+                    for piece in re.split(r"(\*[^*]+\*)", part)
+                    for word in word_links.words(piece)
+                ]
+                if not pieces:
+                    continue
+                size, said = len(pieces), [word for word, _ in pieces]
+                at = next(i for i in range(len(line)) if line[i : i + size] == said)
+                for i, (word, starred) in enumerate(pieces, at):
+                    right += starred and i in shown
+                    wrong += not starred and i in shown
+                    missed += starred and i not in shown and not word_links.small(word)
+    assert (right, wrong, missed) == (204, 9, 14)
 
 
 def test_the_500_that_were_read_are_all_shown(site: dict[str, Any]) -> None:
@@ -233,8 +299,9 @@ def test_the_500_that_were_read_are_all_shown(site: dict[str, Any]) -> None:
     assert len(finds) == 500
     assert [row[:3] for row in finds] == reading["read"]
     assert all(kind in reading["kinds"] for _, _, kind in reading["read"])
-    for new, old, kind, _strength, status, works, *_ in finds:
+    for new, old, kind, _strength, status, works, one, other, _, ours, theirs, *_ in finds:
         assert ((new, old) in leads) == (kind == "lead")
+        assert ours[-1:] <= [len(one.split())] and theirs[-1:] <= [len(other.split())]
         assert status in "nx-" and (status == "n") == bool(works)
     strengths = [row[3] for row in finds]
     assert strengths == sorted(strengths, reverse=True)

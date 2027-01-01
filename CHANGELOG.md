@@ -18,6 +18,7 @@ All notable changes to Project Echoes are recorded here. The format follows [Kee
   `scripts/build_verse_data.py`.
 - `site/review/`: a blind review page where a scholar can judge the leads before seeing what the
   computer made of them. Its batch also opens in `app/review_console/`.
+- A print style for the site, and browser tests of it in Firefox and WebKit as well as Chromium.
 - Eleven more leads between the Testaments, 40 in all, and a check of every match against 24
   commentaries and reference works.
 - ADR 0029, `experiments/between_testaments/` and a new section of `site/`: an
@@ -28,6 +29,21 @@ All notable changes to Project Echoes are recorded here. The format follows [Kee
   `final-discovery-v1` with public-domain text, built by
   `scripts/build_public_site_data.py` from the authenticated tier ledgers. No
   score, tier, threshold or review status changed.
+
+### Fixed
+
+- ADR 0031: the two Testaments' word lists filed about 110 words, among them Moses and David,
+  under different headwords, and some verses had lost part of their list. Every printed word now has
+  one headword. The locked settings are unchanged. Known links in the top ten went from 26.1% to
+  25.9%, and the typical place of a known link from 86th to 79th.
+- The verse lookup underlines English words that stand for the same Greek word, not words that look
+  alike in English.
+- Notes on who had noticed each lead now name the verse where a commentary says it.
+- On the front page, Hebrew words joined by a hyphen no longer go missing in Safari's engine.
+- On a phone held sideways the front page sets the text beside the drawing, at the right brightness.
+- The drawing comes back if the graphics card drops it, and no longer blinks when it lowers its
+  quality. Browsers without WebGL get still pictures, taken by `app/stills.mjs`.
+- The lookup keeps the chosen verse in view in its chapter when the typeface loads late.
 
 ### Changed
 

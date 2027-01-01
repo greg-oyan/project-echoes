@@ -1,4 +1,5 @@
-/* Which words two English verses share, so they can be underlined in both. */
+/* Underlining words in English verses. */
+
 
 // Too small, or too common in these pages, to be worth pointing at.
 const SMALL = new Set(`a about after again all also am an and any are as at away be because been before behold being but by came can come comes
@@ -22,13 +23,28 @@ function root(word) {
 }
 const WORD = /([\p{L}’']+)/u;
 
-/* Splits a text into pieces, with the words it shares with another text in <mark>. */
-export function sharing(text, other) {
-  const theirs = new Set(other.split(WORD).map(root).filter(Boolean));
+/* Splits a text into pieces, with the words that pass a test in <mark>. */
+function marking(text, test) {
+  let at = -1;
   return text.split(WORD).filter(Boolean).map((piece) => {
-    if (!WORD.test(piece) || !theirs.has(root(piece))) return piece;
+    if (!WORD.test(piece)) return piece;
+    at += 1;
+    if (!test(piece, at)) return piece;
     const mark = document.createElement('mark');
     mark.textContent = piece;
     return mark;
   });
+}
+
+/* Marks words by number. scripts/word_links.py counts them the same way, and works out which
+   ones stand for a Greek word that two verses share. */
+export function lit(text, places) {
+  const wanted = new Set(places);
+  return marking(text, (_, at) => wanted.has(at));
+}
+
+/* Marks the words a text has in common with another. For two verses from one Testament. */
+export function sharing(text, other) {
+  const theirs = new Set(other.split(WORD).map(root).filter(Boolean));
+  return marking(text, (word) => theirs.has(root(word)));
 }

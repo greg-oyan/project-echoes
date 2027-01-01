@@ -25,6 +25,7 @@ import re
 import shutil
 import sys
 import unicodedata
+from collections.abc import Iterator
 from pathlib import Path
 from typing import NamedTuple
 
@@ -36,6 +37,7 @@ sys.path[:0] = [str(EXPERIMENT), str(ROOT / "scripts")]
 
 import bridge  # noqa: E402
 import noted  # noqa: E402
+import word_links  # noqa: E402
 from build_public_site_data import NAME, without_accents  # noqa: E402
 from build_public_site_data import Texts as Editions  # noqa: E402
 
@@ -51,6 +53,10 @@ ENOUGH = 3  # Works that must cite a pair before it's shown without being on the
 # These works reach us as whole paragraphs under one verse, so what they cite is only near it.
 PARAGRAPHS = {"luther", "mak", "rieger"}
 WORKS = [work for work in noted.WORKS if work != "john-calvin"]  # Calvin comes in two files.
+
+
+def places(word: str, words: list[str]) -> list[int]:
+    return [i for i, other in enumerate(words) if other == word]
 
 
 def ref(verse: Verse) -> str:
@@ -177,75 +183,32 @@ class Glossary:
 
     def __init__(self, sources: Path) -> None:
         brief: dict[int, str] = {}
+        long: dict[int, str] = {}
         with (sources / "dodson.csv").open(encoding="utf-8", newline="") as stream:
             for row in csv.reader(stream, delimiter="\t"):
                 if row and row[0].isdigit():
-                    brief[int(row[0])] = row[3].strip()
+                    brief[int(row[0])], long[int(row[0])] = row[3].strip(), row[4]
         seen: dict[str, collections.Counter[tuple[str, str]]]
         seen = collections.defaultdict(collections.Counter)
-        self.form: dict[str, str] = {}
         with (sources / "Nestle1904.csv").open(encoding="utf-8-sig", newline="") as stream:
             for row in csv.reader(stream, delimiter="\t", quoting=csv.QUOTE_NONE):
                 if len(row) > 5 and row[0] != "BCV":
-                    word = bridge.headword(bridge.bare(row[5]))
-                    seen[word][row[5], row[4]] += 1
-                    self.form[bridge.bare(row[1])] = word
+                    word = bridge.new_headword(row[1], row[5])
+                    # The list files a few words, such as "behold", under a verb they come from.
+                    own = bridge.bare(row[1]) == word != bridge.bare(row[5])
+                    seen[word][row[1].strip(".,·;").lower() if own else row[5], row[4]] += 1
         self.entry: dict[str, list[str]] = {}
+        self.definitions: list[tuple[str, str]] = []
         for word, forms in seen.items():
-            (lemma, strongs), _ = forms.most_common(1)[0]
-            number = int(re.sub(r"\D.*", "", strongs) or 0)
-            self.entry[word] = [unicodedata.normalize("NFC", lemma), brief.get(number, "")]
-
-    def learn(self, texts: bridge.Texts) -> None:
-        """Learn the Greek Old Testament's spellings from the verses that agree with their
-        list of headwords word for word, where the first word must be the first headword."""
-        seen: dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)
-        for key, words in zip(texts.old_keys, texts.old_words, strict=True):
-            tokens = texts.old[key].split()
-            if len(tokens) == len(words):
-                for token, word in zip(tokens, words, strict=True):
-                    seen[bridge.bare(token)][word] += 1
-        for token, found in seen.items():
-            word, times = found.most_common(1)[0]
-            if token not in self.form and times * 2 > found.total():
-                self.form[token] = word
-
-
-def place_words(tokens: list[str], words: list[str], form: dict[str, str]) -> list[int | None]:
-    """Which token of a verse each headword stands for. The headwords come from a sister
-    edition, so the two are lined up in order, letting a word drop out on either side."""
-    n, m = len(tokens), len(words)
-    plain = [bridge.bare(token) for token in tokens]
-
-    def alike(i: int, j: int) -> float:
-        token, word = plain[i], words[j]
-        if word in (token, form.get(token)):
-            return 2.0
-        pairs = zip(token, word, strict=False)
-        same = next((k for k, (a, b) in enumerate(pairs) if a != b), min(len(token), len(word)))
-        return 2 * same / max(3, min(len(token), len(word))) - 0.6 if same else -0.3
-
-    best, step = np.zeros((n + 1, m + 1)), np.zeros((n + 1, m + 1), int)
-    best[:, 0], best[0] = -0.5 * np.arange(n + 1), -0.5 * np.arange(m + 1)
-    for i in range(n):
-        for j in range(m):
-            options = best[i, j] + alike(i, j), best[i, j + 1] - 0.5, best[i + 1, j] - 0.5
-            step[i + 1, j + 1] = int(np.argmax(options))
-            best[i + 1, j + 1] = max(options)
-    pairs: list[tuple[int, int, float]] = []
-    i, j = n, m
-    while i and j:
-        move = int(step[i, j])
-        i, j = i - (move != 2), j - (move != 1)
-        if move == 0:
-            pairs.append((i, j, alike(i, j)))
-    sure = {(i, j) for i, j, fit in pairs if fit > 0} | {(-1, -1), (n, m)}
-    out: list[int | None] = [None] * m
-    for i, j, fit in pairs:
-        # An odd spelling still counts where the words on both sides of it line up.
-        if fit > 0 or n == m or {(i - 1, j - 1), (i + 1, j + 1)} <= sure:
-            out[j] = i
-    return out
+            numbers = [
+                int(re.sub(r"\D.*", "", strongs) or 0) for (_, strongs), _ in forms.most_common(3)
+            ]
+            lemma = forms.most_common(1)[0][0][0]
+            self.entry[word] = [unicodedata.normalize("NFC", lemma), brief.get(numbers[0], "")]
+            for number in dict.fromkeys(numbers):
+                said = word_links.words(f"{brief.get(number, '')} {long.get(number, '')}")
+                telling = [w for w in said if len(w) > 2 and not word_links.small(w)]
+                self.definitions.append((word, " ".join(dict.fromkeys(telling))))
 
 
 class Match(NamedTuple):
@@ -338,7 +301,6 @@ class Builder:
         self.known = Known(texts, bridge.AnswerKey(texts, sources), sources / "commentaries")
         self.scorer = bridge.Scorer(texts, options.cache)
         self.words = Glossary(sources)
-        self.words.learn(texts)
         self.ten = closest(texts, self.scorer)
         flat = [match for found in self.ten.values() for match in found]
         self.status = {(m.new, m.old): self.known.status(m.new, m.old) for m in flat}
@@ -347,11 +309,12 @@ class Builder:
         for match in sorted(flat, key=lambda match: -match.score):
             self.to[match.old].append(match)
         self._read_old(options)
+        self.links = word_links.WordLinks(self._verses(), self.words.definitions)
         self._read_pairs()
         written = json.loads((EXPERIMENT / "leads.json").read_text("utf-8"))["leads"]
         self.leads = {(tuple(lead["new"]), tuple(lead["old"])): lead for lead in written}
         self.new_at = {key: i for i, key in enumerate(texts.new_keys)}
-        self.placed: dict[Verse, list[int | None]] = {}
+        self.tokens = {(m.new, m.old): self._tokens(m) for m in flat}
 
     def _read_old(self, options: argparse.Namespace) -> None:
         """The Greek, its English translation, and the Hebrew, under their English numbers."""
@@ -359,6 +322,7 @@ class Builder:
         brenton = texts.brenton(options.sources / "brenton-english")
         brenton = {key: text for key, text in brenton.items() if text}
         numbering.split(brenton, 4)
+        self.lines = brenton
         self.greek: dict[Verse, list[Verse]] = collections.defaultdict(list)
         for greek, old in texts.english_of.items():
             self.greek[old].append(greek)
@@ -407,27 +371,44 @@ class Builder:
                 self.pairs[one].append((other, score))
                 self.pairs[other].append((one, score))
 
+    def _verses(self) -> Iterator[tuple[object, list[str], str]]:
+        """Every Greek verse beside its English, and the Old Testament's beside both of its."""
+        texts = self.texts
+        for key, heads in zip(texts.new_keys, texts.new_words, strict=True):
+            yield ("new", key), heads, texts.english.get(key, "")
+        for key, heads in zip(texts.old_keys, texts.old_words, strict=True):
+            yield ("greek", key), heads, self.lines.get(key, "")
+            yield ("hebrew", key), heads, texts.english.get(texts.english_of.get(key, key), "")
+
     def _tokens(self, match: Match) -> list[list[object]]:
-        """Each shared word, with its places in the two Greek verses as they are shown."""
-        new_words = self.texts.new_words[self.new_at[match.new]]
-        old_words = self.texts.old_words[self.texts.old_at[match.greek]]
-        if match.greek not in self.placed:
-            tokens = self.texts.old[match.greek].split()
-            before = 0
-            for key in self.greek[match.old]:
-                if key == match.greek:
-                    break
-                before += len(self.texts.old[key].split())
-            spots = place_words(tokens, old_words, self.words.form)
-            self.placed[match.greek] = [None if s is None else s + before for s in spots]
-        there: dict[str, list[int]] = collections.defaultdict(list)
-        for word, spot in zip(old_words, self.placed[match.greek], strict=True):
-            if spot is not None:
-                there[word].append(spot)
-        return [
-            [word, [i for i, w in enumerate(new_words) if w == word], sorted(there[word])]
-            for word in match.shared
-        ]
+        """Each shared word, with its places in the two Greek verses as they are shown, and in the
+        English of the New, in Brenton's English and in the English from the Hebrew."""
+        greek, english = 0, 0  # An English verse can take in several Greek ones.
+        for key in self.greek[match.old]:
+            if key == match.greek:
+                break
+            greek += len(self.texts.old[key].split())
+            english += len(word_links.words(self.lines[key]))
+        out: list[list[object]] = []
+        for word in match.shared:
+            new = places(word, self.texts.new_words[self.new_at[match.new]])
+            old = places(word, self.texts.old_words[self.texts.old_at[match.greek]])
+            out.append(
+                [
+                    word,
+                    new,
+                    [spot + greek for spot in old],
+                    self.links.english(("new", match.new), new),
+                    [spot + english for spot in self.links.english(("greek", match.greek), old)],
+                    self.links.english(("hebrew", match.greek), old),
+                ]
+            )
+        return out
+
+    def _underlined(self, match: Match) -> list[list[int]]:
+        """The English words to underline: in the New, in Brenton and in the one from the Hebrew."""
+        tokens = self.tokens[match.new, match.old]
+        return [sorted({spot for token in tokens for spot in token[side]}) for side in (3, 4, 5)]
 
     def chapters(self) -> dict[tuple[str, int], list[int]]:
         out: dict[tuple[str, int], list[int]] = collections.defaultdict(list)
@@ -478,7 +459,12 @@ class Builder:
             match = next(match for match in self.ten[new] if match.old == old)
             shared = [self.words.entry[word] for word in match.shared]
             row = [one, other, kind, *self._match(match)[1:3], self.known.cited(new, old)]
-            row += [self.texts.english[new], self.brenton[old], shared]
+            row += [
+                self.texts.english[new],
+                self.brenton[old],
+                shared,
+                *self._underlined(match)[:2],
+            ]
             rows.append([*row, note] if (note := self.lead_note(new, old)) else row)
         return rows
 
@@ -499,7 +485,7 @@ class Builder:
             level(match.words, WORDING),
             level(match.meaning, MEANING),
             match.without_english,
-            self._tokens(match),
+            self.tokens[pair],
         ]
 
     def _links(
@@ -529,7 +515,10 @@ class Builder:
                     entry["gr"] = place
             found = self.to.get(key, [])
             if found:
-                entry["m"] = [[ref(m.new), *self._match(m)[1:5], m.place] for m in found[:KEPT]]
+                entry["m"] = [
+                    [ref(m.new), *self._match(m)[1:5], m.place, *self._underlined(m)]
+                    for m in found[:KEPT]
+                ]
                 entry["mn"] = len(found)
             self._links(key, entry, {match.new for match in found[:KEPT]}, nearby)
             lines.append(entry)

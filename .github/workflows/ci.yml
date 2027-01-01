@@ -80,7 +80,7 @@ jobs:
         run: npm ci
       - name: Audit production JavaScript dependencies
         run: npm audit --omit=dev
-      - name: Install Playwright Chromium and system dependencies
-        run: npx playwright install --with-deps chromium
+      - name: Install Playwright browsers and system dependencies
+        run: npx playwright install --with-deps chromium firefox webkit
       - name: Run browser smoke, accessibility, and mobile performance tests
         run: npx playwright test
