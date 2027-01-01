@@ -40,6 +40,10 @@ All notable changes to Project Echoes are recorded here. The format follows [Kee
   alike in English.
 - Notes on who had noticed each lead now name the verse where a commentary says it. M. R. James (1924)
   is credited with hearing 1 Kings 22:38 behind another early Christian text.
+- The lead on 2 Peter 2:22 says what Callan's footnote covers and that both chapters have false
+  prophets. Its count of shared words was checked in Rahlfs' edition too.
+- A lead's label in the verse lookup no longer contradicts its note: 28 of the 40 said "Not found
+  elsewhere" above a note naming who had noticed them, or come close.
 - On the front page, Hebrew words joined by a hyphen no longer go missing in Safari's engine.
 - On a phone held sideways the front page sets the text beside the drawing, at the right brightness.
 - The drawing comes back if the graphics card drops it, and lowers its quality only where that helps.

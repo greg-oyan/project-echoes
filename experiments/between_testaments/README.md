@@ -93,7 +93,11 @@ No scholar has reviewed them. "Not found" means not found in those sources, not 
 The case rests on facts anyone can check:
 
 - Dog, pig and washing meet in two verses of the Greek Old Testament, 1 Kings 21:19 and 22:38. That
-  holds in Brenton's edition and in Swete's. The Hebrew has the dogs and the washing but no pigs.
+  holds in Brenton's edition, in Swete's and in Rahlfs'. The Hebrew has no pigs in either verse, and
+  the washing only in 22:38.
+- 2 Peter 2 opens with false prophets, and in 1 Kings 22 false prophets send Ahab to his death.
+  Commentaries already cite 1 Kings 22 at 2 Peter 2:1, among them Hillyer (1992, p. 184) and
+  Wojciechowska and Rosik (2024, p. 275).
 - 1 Kings 22:38 is the first choice for 2 Peter 2:22, just ahead of Proverbs 26:11, which everyone
   cites. On shared words alone it is second. If the English score counted 2.5 times instead of
   twice, Proverbs would be first.
@@ -103,9 +107,17 @@ The case rests on facts anyone can check:
   and washing in one sentence. In *The Apocryphal New Testament* (1924) M. R. James wrote that it
   reminded him of 1 Kings 22:38 in the Septuagint. He doesn't mention 2 Peter.
 
+Nobody was found who says 2 Peter has Ahab in mind. The nearest is a footnote by Callan (*Biblica* 90,
+2009, p. 111, n. 37), which notes the pigs and dogs in both verses of Kings but not the washing. A text
+search for Ahab's name found nothing in 15 modern books on 2 Peter: Kelly (1969), Reicke (1964),
+Fornberg (1977), Green (1984), Watson (1988), Bauckham (1990), Hillyer (1992), Neyrey (1993), Perkins
+(1995), Richard (2000), Kraftchick (2002), Schreiner (2003), Skaggs (2004), Davids (2011), and
+Wojciechowska and Rosik (2024). Two likely places could not be searched: Bauckham's larger commentary
+(1983) and Kruger's study of Papyrus Oxyrhynchus 840 (2005).
+
 Against it: 2 Peter calls the saying a proverb, and its wording for the dog follows the Hebrew of
 Proverbs 26:11, not the Greek. Ahikar has a washed pig. In Kings it's the prostitutes who wash. Dogs and
-pigs were a stock pair, as in Matthew 7:6.
+pigs were a stock pair, as in Matthew 7:6. Commentators who look for more in the washing see baptism.
 
 ## Files
 
@@ -145,4 +157,6 @@ English: World English Bible (public domain). Meanings:
 Links: OpenBible.info (CC BY 4.0). Quotations:
 [UBS Parallel Passages](https://github.com/ubsicap/ubs-open-license) (CC BY-SA 4.0), references only.
 Commentaries: the [Free Use Bible API](https://bible.helloao.org), references only.
+Rahlfs' Septuagint, for one check and not included here:
+[CenterBLC](https://doi.org/10.5281/zenodo.5826308) (CC BY-NC 4.0).
 `leads.json`, `reading.json` and the site's data are shared under CC BY-SA 4.0.

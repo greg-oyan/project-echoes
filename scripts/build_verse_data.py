@@ -474,12 +474,24 @@ class Builder:
         strong = {m.new for m in firsts if self.strength[m.new, m.old] >= VERY_STRONG}
         return [ref(new) for new in sorted(strong | {new for new, _ in self.leads}, key=order)]
 
+    def _label(self, pair: tuple[Verse, Verse]) -> str:
+        """The status to show. Where a match was looked up one by one, what that found outranks the
+        program's search of the lists and commentaries: h noticed before, p partly noticed."""
+        status, lead = self.status[pair], self.leads.get(pair)
+        if lead and status in "x-":
+            found = lead["noticed"].split()[0].strip(".,")
+            if found == "Yes":
+                return "h"
+            if status == "-" and found != "Not":
+                return "p"
+        return status
+
     def _match(self, match: Match) -> list[object]:
         pair = (match.new, match.old)
         return [
             ref(match.old),
             self.strength[pair],
-            self.status[pair],
+            self._label(pair),
             self.known.voted(*pair),
             self.known.cited(*pair),
             level(match.words, WORDING),

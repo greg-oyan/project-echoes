@@ -29,7 +29,9 @@ const KINDS = {
   q: { tone: 'known', name: 'Known quotation', means: 'On the United Bible Societies’ list of quotations and close parallels.' },
   l: { tone: 'known', name: 'On the public list', means: 'Readers have linked the two on OpenBible.info, and voted on it.' },
   n: { tone: 'known', name: 'Noted in commentaries', means: `On neither list, but cited in at least one of ${works.length} commentaries and reference works.` },
+  h: { tone: 'known', name: 'Noticed before', means: 'Looked up one by one. Someone had already seen it, and the note says who.' },
   x: { tone: 'near', name: 'Beside a known link', means: 'Someone links verses within two of these.' },
+  p: { tone: 'fresh', name: 'Partly noticed', means: 'Looked up one by one. Someone came close, and the note says how.' },
   '-': { tone: 'fresh', name: 'Not found elsewhere', means: `Not on the lists or in the ${works.length} works searched. That doesn’t mean nobody has noticed.` },
 };
 /* How strong a match looks. The number behind the word is how many in a hundred matches with
@@ -422,7 +424,7 @@ function findRow([one, other, kind, strength, status, by, text, second, words, p
   if (by.length) box.append(citedBy(by));
   if (lead) box.append(lookedInto(lead));
   return el('li', { className: `match ${toneOf(status, strength)}` },
-    el('div', { className: 'name' }, el('h3', {}, link(one)), el('h3', {}, link(other)), el('p', { className: 'kind' }, status === '-' ? 'Not found elsewhere' : KINDS[status].name)),
+    el('div', { className: 'name' }, el('h3', {}, link(one)), el('h3', {}, link(other)), el('p', { className: 'kind' }, KINDS[status].name)),
     box, el('div', { className: 'score' }, el('b', {}, strongly(strength)), READ[kind][0]));
 }
 function table(finds) {

@@ -38,7 +38,8 @@ nobody has noted is drawn in grey, so that red doesn't suggest a find.
 **What counts as known.** As well as OpenBible.info and the UBS list, 24 commentaries and reference
 works are read by a program for verse references. Only the fact that a work cites a pair is kept.
 "Not found elsewhere" means not found in those, and the page says that it doesn't mean nobody has
-noticed.
+noticed. The 40 leads were also looked up one by one, and carry what that found: "Noticed before" or
+"Partly noticed".
 
 **The 500.** Claude, an AI assistant, read the 500 strongest matches that were on neither public list
 and sorted them by what seems to explain them. The list is published with that reading, which no
