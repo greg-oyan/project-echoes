@@ -1,7 +1,7 @@
 import { $, copier, el, gloss, json, leading, roomy } from '../shared.js';
 import { reader } from './refs.js';
 import { Strip } from './strip.js';
-import { sharing } from './words.js';
+import { lit, sharing } from './words.js';
 
 const DATA = '../data/bible/';
 const START = 'LUK.1.53';
@@ -88,6 +88,9 @@ function greekLine(text, places = [], lang = 'grc') {
   });
   return line;
 }
+/* The words of a match to underline, by where they stand: 3 is the New Testament verse in
+   English, 4 is Brenton's English for the Old, and 5 is the English from the Hebrew. */
+const spots = (match, side) => match[8].flatMap((word) => word[side]);
 const gauge = (title, value) => el('span', { className: 'gauge' }, title, el('i', {}, ...Array.from({ length: 5 }, (_, k) => el('u', { className: k < value ? 'on' : '' }))));
 const count = (n, one, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 const nth = (n) => `${n.toLocaleString('en-US')}${n % 100 > 10 && n % 100 < 14 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'}`;
@@ -128,12 +131,13 @@ function versePage(ref, chapter, others) {
   const verse = chapter.v[Number(ref.split('.')[2]) - 1], old = isOld(ref), said = el('div', { className: 'said' });
   const matches = verse.m || [];
   const line = el('p', { className: 'english' }, verse.e || 'This translation leaves the verse out. It isn’t in the oldest manuscripts.');
+  const second = el('p', { className: 'english second' }, verse.s || '');
   if (old) {
     said.append(el('div', {}, el('small', {}, 'From the Hebrew: World English Bible'), line));
     if (choice.greek && verse.h) said.append(greekLine(verse.h, [], 'he'));
     if (verse.s) {
       const elsewhere = verse.gr ? `, ${verse.gr.includes(' ') ? verse.gr : `numbered ${verse.gr}`}` : '';
-      said.append(el('div', {}, el('small', {}, `From the Greek: Brenton, 1851${elsewhere}`), el('p', { className: 'english second' }, verse.s)));
+      said.append(el('div', {}, el('small', {}, `From the Greek: Brenton, 1851${elsewhere}`), second));
       if (choice.greek) said.append(greekLine(verse.g));
     }
   } else {
@@ -143,10 +147,11 @@ function versePage(ref, chapter, others) {
 
   const list = el('ol', { className: 'matches' });
   rows = matches.map((match, k) => {
-    const row = old ? fromOld(match, verse, others.get(match[0])) : fromNew(match, ref, verse, chapter);
+    const row = old ? fromOld(match, others.get(match[0])) : fromNew(match, ref, chapter);
     wire(row, k);
     row.addEventListener('lit', () => {
-      line.replaceChildren(...sharing(verse.e, row.dataset.english || ''));
+      if (verse.e) line.replaceChildren(...lit(verse.e, old ? match[8] : spots(match, 3)));
+      if (verse.s) second.replaceChildren(...lit(verse.s, match[7]));
       const greek = !old && $('.original', said);
       if (greek) greek.replaceWith(greekLine(verse.g, match[8].flatMap(([, places]) => places)));
       said.className = `said ${toneOf(match[2], match[1])}`;
@@ -163,7 +168,7 @@ function versePage(ref, chapter, others) {
   parts.push(heading(ref, verse), said);
   if (matches.length) {
     const title = old ? (verse.mn === 1 ? 'One New Testament verse has it in its ten' : `${count(verse.mn, 'New Testament verse')} have it in their ten`) : 'Its ten closest verses in the Old Testament';
-    const about = old ? (verse.mn > matches.length ? `These are the strongest ${matches.length}. ` : '') + 'A computer ranked these. Nobody has checked them.' : 'A computer ranked these by shared Greek words and closeness of meaning. Nobody has checked them.';
+    const about = `${old && verse.mn > matches.length ? `These are the strongest ${matches.length}. ` : ''}A computer ranked these by shared Greek words and closeness of meaning. No scholar has checked them. Underlined words are the same word in Greek.`;
     parts.push(el('section', { className: 'found-in' }, el('div', { className: 'head' }, el('div', {}, el('h2', {}, title), el('p', {}, about, ' ', commentaries(ref))), tools(old)), list));
   } else parts.push(...(verse.g || verse.h ? [tools(old)] : []), nothing(ref, verse, old));
   if (verse.k) parts.push(known(ref, verse, old, matches.length));
@@ -229,17 +234,16 @@ function tools(old) {
 }
 
 /* A match for a New Testament verse. */
-function fromNew(match, ref, verse, chapter) {
+function fromNew(match, ref, chapter) {
   const [to, strength, status, votes, by, wording, meaning, alone, words] = match;
   const text = el('div', { className: 'text' }), said = el('p', { className: 'english' });
   const row = el('li', { className: `match ${toneOf(status, strength)}` },
     el('div', { className: 'name' }, el('h3', {}, link(to)), el('p', { className: 'kind' }, kindLine(status, votes))),
     text,
     el('div', { className: 'score' }, el('b', {}, strongly(strength)), gauge('Words', wording), gauge('Meaning', meaning)));
-  const say = (other) => { row.dataset.english = other; said.replaceChildren(...sharing(other, verse.e)); if (row.classList.contains('lit')) row.dispatchEvent(new CustomEvent('lit')); };
-  say(chapter.t[to]);
+  said.append(...lit(chapter.t[to], spots(match, 4)));
   text.append(said);
-  if (choice.voice === 'hebrew') verseOf(to).then((other) => say(other.e)).catch(() => {});
+  if (choice.voice === 'hebrew') verseOf(to).then((other) => said.replaceChildren(...lit(other.e, spots(match, 5)))).catch(() => {});
   if (choice.greek) {
     const line = el('p', { className: 'original', lang: 'grc' }, '…');
     text.append(line);
@@ -259,13 +263,12 @@ const lookedInto = (lead) => el('div', { className: 'looked' }, el('p', {}, el('
 const sharedWords = (words) => el('p', { className: 'why' }, 'Shares ', ...words.map(([lemma, means]) => el('span', {}, el('i', { lang: 'grc' }, roomy(lemma)), means ? ` (${gloss(means)})` : '')));
 
 /* A New Testament verse that has this Old Testament one among its ten. */
-function fromOld([to, strength, status, votes, by, at], verse, text) {
-  const said = el('p', { className: 'english' }, ...sharing(text, `${verse.e} ${verse.s || ''}`));
+function fromOld([to, strength, status, votes, by, at, places], text) {
+  const said = el('p', { className: 'english' }, ...lit(text, places));
   const row = el('li', { className: `match ${toneOf(status, strength)}` },
     el('div', { className: 'name' }, el('h3', {}, link(to)), el('p', { className: 'kind' }, kindLine(status, votes))),
     el('div', { className: 'text' }, said),
     el('div', { className: 'score' }, el('b', {}, strongly(strength)), at === 1 ? 'Its closest match' : `${nth(at)} of its ten`));
-  row.dataset.english = text;
   if (by.length) $('.text', row).append(citedBy(by));
   return row;
 }
@@ -314,7 +317,7 @@ function chapterPage(ref, chapter, others) {
     const [to, strength, status, votes] = match, text = old ? others.get(to) : chapter.t[to];
     const row = el('li', { className: `match ${toneOf(status, strength)}` },
       el('div', { className: 'name' }, el('h3', {}, link(from)), el('p', { className: 'kind' }, kindLine(status, votes))),
-      el('div', { className: 'text' }, el('p', { className: 'english' }, ...sharing(verse.e, text)), el('p', { className: 'why' }, link(to), `: ${text}`)),
+      el('div', { className: 'text' }, el('p', { className: 'english' }, ...lit(verse.e, old ? match[8] : spots(match, 3))), el('p', { className: 'why' }, link(to), `: ${text}`)),
       el('div', { className: 'score' }, el('b', {}, strongly(strength))));
     wire(row, k);
     return row;
@@ -408,13 +411,13 @@ async function findsPage(turn) {
   const filters = el('div', { className: 'sieve' }, el('h2', {}, 'What explains the match'), chips, el('label', {}, el('span', {}, 'Book'), pick));
   page.replaceChildren(
     el('header', { className: 'top' }, el('h1', {}, 'The 500 strongest matches that were on no list'), el('div', { className: 'moves' }, save, copier('Copy link', () => address('finds')))),
-    el('p', { className: 'about' }, 'Claude, an AI assistant, read each one and sorted them by what seems to explain them. Most have an ordinary explanation. No scholar has checked this.'),
+    el('p', { className: 'about' }, 'Claude, an AI assistant, read each one and sorted them by what seems to explain them. Most have an ordinary explanation. No scholar has checked this. Five of the 40 leads aren’t here, because they came from earlier versions of the list. Underlined words are the same word in Greek.'),
     ...(narrow.matches ? [filters] : []), said, list, more);
   if (!narrow.matches) $('#beside').replaceChildren(filters);
   fill();
 }
-function findRow([one, other, kind, strength, status, by, text, second, words, lead]) {
-  const box = el('div', { className: 'text' }, el('p', { className: 'english' }, ...sharing(text, second)), el('p', { className: 'english second' }, ...sharing(second, text)));
+function findRow([one, other, kind, strength, status, by, text, second, words, places, seconds, lead]) {
+  const box = el('div', { className: 'text' }, el('p', { className: 'english' }, ...lit(text, places)), el('p', { className: 'english second' }, ...lit(second, seconds)));
   if (words.length) box.append(sharedWords(words));
   if (by.length) box.append(citedBy(by));
   if (lead) box.append(lookedInto(lead));
@@ -454,12 +457,19 @@ async function drawReader(ref, chapter) {
   }
   $('#chapter').value = number;
   $('#lines [aria-current]')?.removeAttribute('aria-current');
-  const button = verse && $('#lines').children[verse - 1]?.firstChild;
-  if (!button) { $('#lines').scrollTo(0, 0); return; }
-  button.setAttribute('aria-current', 'true');
-  const list = $('#lines'), line = button.parentNode;
-  list.scrollTo({ top: line.offsetTop - list.clientHeight * 0.3, left: line.offsetLeft - list.clientWidth / 2 + line.offsetWidth / 2 });
+  if (verse) $('#lines').children[verse - 1]?.firstChild.setAttribute('aria-current', 'true');
+  keepPlace();
 }
+/* Bring the verse into the part of the list on show. */
+let scrolled = false;
+function keepPlace() {
+  const list = $('#lines'), line = $('#lines [aria-current]')?.parentNode;
+  list.scrollTo(line ? { top: line.offsetTop - list.clientHeight * 0.3, left: line.offsetLeft - list.clientWidth / 2 + line.offsetWidth / 2 } : { top: 0, left: 0 });
+  scrolled = false;
+}
+for (const kind of ['wheel', 'touchmove', 'pointerdown']) $('#lines').addEventListener(kind, () => { scrolled = true; }, { passive: true });
+// The typeface can arrive later and move the lines. Put the verse back, unless the reader has scrolled.
+document.fonts.addEventListener('loadingdone', () => { if (!scrolled) keepPlace(); });
 $('#book').append(...books.map(([code, title], k) => el('option', { value: code }, title)));
 $('#book').onchange = (event) => go(`${event.target.value}.1`, { stay: true });
 $('#chapter').onchange = (event) => go(`${$('#book').value}.${event.target.value}`, { stay: true });
@@ -521,7 +531,7 @@ async function show(target, { stay = false } = {}) {
   $('#status').textContent = `${title}${rows.length && target.includes('.') ? `, ${count(rows.length, 'match', 'matches')}` : ''}`;
   page.setAttribute('aria-busy', 'false');
   if (inside) ((key && page.querySelector(`[data-key="${key}"]:not(:disabled)`)) || page).focus({ preventScroll: true });
-  if (!stay) scrollTo({ top: narrow.matches && target !== START ? page.getBoundingClientRect().top + scrollY - 64 : 0, behavior: 'instant' });
+  if (!stay) scrollTo({ top: narrow.matches && target !== START ? page.getBoundingClientRect().top + scrollY - 56 : 0, behavior: 'instant' });
 }
 const redraw = () => show(current, { stay: true });
 function go(target, options) {

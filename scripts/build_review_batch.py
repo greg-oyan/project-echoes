@@ -37,7 +37,6 @@ class Batch:
         self.texts = texts = bridge.Texts(options.sources)
         self.scorer = bridge.Scorer(texts, options.cache)
         self.words = verses.Glossary(options.sources)
-        self.words.learn(texts)
         self.brenton = texts.brenton(options.sources / "brenton-english")
         texts.numbering.split(self.brenton, 4)
         written = json.loads((verses.EXPERIMENT / "leads.json").read_text("utf-8"))
@@ -79,19 +78,9 @@ class Batch:
         for *where, wrong, right in self.corrections:
             if tuple(where) == old:
                 line = line.replace(wrong, right)
-        spots = verses.place_words(line.split(), texts.old_words[at], self.words.form)
-        lit = {
-            spot for spot, word in zip(spots, texts.old_words[at], strict=True) if word in shared
-        }
+        lit = {i for i, word in enumerate(texts.old_words[at]) if word in shared}
         tokens = [(token, word in shared) for token, word in self._new(new)]
-        # Another edition may have a word that the line shown here lacks.
-        words = [
-            self.words.entry[word]
-            for word in shared
-            if any(
-                w == word and s is not None for w, s in zip(texts.old_words[at], spots, strict=True)
-            )
-        ]
+        words = [self.words.entry[word] for word in shared]
         reveal: dict[str, object] = {"type": "random_pair"}
         if lead:
             notes = {name: lead[name] for name in ("title", "note", "noticed")}

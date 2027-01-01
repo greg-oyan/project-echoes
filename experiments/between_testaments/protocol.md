@@ -36,12 +36,15 @@ the top of the list: 80 of its best 100 matches were already on a public list, a
 
 ## After the test
 
-The settings have not changed since. The inputs have, twice, and both changes came after the results
-were known:
+The settings have not changed since. The inputs have, three times, and each change came after the
+results were known:
 
 1. Greek and English verse numbers were out of step in places, some word lists sat beside the wrong
    verse, and the public list was read in one direction only. With those fixed, 25.7% became 25.8%.
 2. The Greek Old Testament was changed from Swete's edition to Brenton's
    ([ADR 0030](../../docs/decisions/0030-publish-the-verse-lookup.md)), and it became 26.1%.
+3. The two Testaments' lists filed about 110 words under different headwords, and some verses had lost
+   part of their list. With one headword for each printed word
+   ([ADR 0031](../../docs/decisions/0031-one-headword-for-each-word.md)), it became 25.9%.
 
 Results are in [README.md](README.md).

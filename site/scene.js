@@ -318,14 +318,16 @@ export class Scene {
     gl.uniform1i(u.uData, 0); gl.uniformMatrix4fv(u.uView, false, this.matrix);
     gl.uniform4f(u.uRegion, ...this.clip); gl.uniform2f(u.uPx, 2 / this.width, 2 / this.height);
     gl.uniform1f(u.uUnroll, s.unroll); gl.uniform1f(u.uGather, s.gather); gl.uniform1f(u.uLength, this.length);
-    // Small screens pack the same light into fewer pixels.
-    if (u.uExpose) gl.uniform1f(u.uExpose, Math.min(1, Math.max(0.36, this.region.w / 900)));
+    // A small drawing packs the same light into fewer pixels. Its width can be limited by its height.
+    const wide = Math.min(this.region.w, this.region.h * 1225 / (this.tall || 640));
+    if (u.uExpose) gl.uniform1f(u.uExpose, Math.min(1, Math.max(0.36, wide / 900)));
     gl.uniform1f(u.uGap, Scene.GAP); gl.uniform1f(u.uTime, this.time); gl.uniform1f(u.uShift, this.shift);
     return u;
   }
 
   draw(dt) {
     const gl = this.gl, s = this.state, r = this.region;
+    if (this.shrink) { this.shrink = false; this.resize(); }
     this.time += dt;
     this.matrix = this.camera();
     this.clip = [r.w / this.width, r.h / this.height, (2 * r.x + r.w) / this.width - 1, 1 - (2 * r.y + r.h) / this.height];
@@ -340,9 +342,9 @@ export class Scene {
     gl.uniform1f(u.uFocus, s.focus); gl.uniform1f(u.uDim, s.dim); gl.uniform1f(u.uDpr, this.dpr); gl.uniform1f(u.uLit, s.pairs);
     gl.uniform2f(u.uChosen, chosen ? chosen[0] : -1, chosen ? chosen[1] : -1);
     gl.drawArrays(gl.POINTS, 0, this.count);
-    // Ease off on machines that can't keep up.
+    // Ease off on machines that can't keep up. Resizing wipes the canvas, so it waits for the next frame.
     this.slow = this.slow * 0.95 + (dt > 0.034 ? 0.05 : 0);
-    if (!this.fixed && this.slow > 0.7 && this.quality > 0.55) { this.quality -= 0.2; this.slow = 0; this.resize(); }
+    if (!this.fixed && this.slow > 0.7 && this.quality > 0.55) { this.quality -= 0.2; this.slow = 0; this.shrink = true; }
   }
 
   threads(program, count, alpha, focus, chosen, bridge) {

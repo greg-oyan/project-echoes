@@ -593,4 +593,25 @@
 - The marks on shared Greek words were tested on 1,200 verses held out from the word forms the
   program learns: 98.6% right, 1.0% wrong, 0.4% left unmarked.
 
+### Third run, with one headword for each word
+
+- Why: an audit of the strongest lead found that Proverbs 26:11 had lost half its words, because the
+  second part of a split verse overwrote the first. It also found words filed under different headwords
+  in the two Testaments' lists: Moses, David, Solomon, "golden" and about 100 more.
+  [ADR 0031](decisions/0031-one-headword-for-each-word.md) repairs both. It was decided on before its
+  effect on the score was known.
+- Same locked settings and vectors. Right passage in the top 10 on the 25 books: 25.9% of 1,424 verses
+  with known links, 17.7% for wording alone, 20.5% without the English model, 1.1% with the answers
+  shuffled. Quotations: 91.8% of 305 verses. Typical place for a known link: 79th, from 86th.
+- The gain of all three scores over wording alone is 8.2 points (6.1 to 10.2 over resampled chapters).
+  22 verses came into the top 10 and 24 fell out.
+- Of 79,420 matches, 392 are listed quotations, 4,001 are on the public list, 1,042 are only in a
+  commentary, 3,573 are within two verses of one of these, and 70,412 were not found.
+- Of 478,691 words in the Greek Old Testament, 95.9% line up with the headword list, 3.9% take the
+  headword their spelling has elsewhere, and 949 words have none.
+- The list of 500 was drawn up again: 446 were on it before, and 54 were read for the first time. None
+  became a lead. Five of the 40 leads are no longer on it, 2 Peter 2:22 among them.
+- The same audit checked each lead's "who noticed" against the texts of the commentaries used here.
+  Several were right in substance but named the wrong verse, and were corrected.
+
 Substantive experiments are prohibited until their prerequisite milestones and data-governance gates pass.
