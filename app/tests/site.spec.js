@@ -236,3 +236,15 @@ test("the drawing comes back after the graphics card drops it", async ({ page })
   await expect.poll(lit, { timeout: 20000 }).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test("draws fewer pixels on a slow machine, but not where the browser only saves power", async ({ page }) => {
+  await open(page);
+  test.skip(!await canDraw(page), "This browser has no WebGL here.");
+  const after = (paces) => page.evaluate((each) => {
+    const { scene } = window.echoes;
+    Object.assign(scene, { quality: 1, clock: 0, frames: 0, before: 0, tries: 0, fixed: false });
+    return each.map((took) => { for (let k = 0; k < 40; k++) scene.keepUp(took); return Number(scene.quality.toFixed(1)); });
+  }, paces);
+  expect(await after([0.016, 0.06, 0.042, 0.028, 0.03])).toEqual([1, 0.8, 0.6, 0.6, 0.6]);
+  expect(await after([0.067, 0.067, 0.067, 0.067, 0.067])).toEqual([0.8, 1, 0.8, 1, 1]);
+});

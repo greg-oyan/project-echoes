@@ -446,7 +446,7 @@ class Builder:
         lead = self.leads.get((new, old))
         if not lead:
             return None
-        kept = {name: lead[name] for name in ("title", "note", "noticed", "link") if name in lead}
+        kept = {name: lead[name] for name in ("title", "note", "noticed", "links") if name in lead}
         return {**kept, "at": f"{ref(new)}_{ref(self.hebrew[old][0][0])}"}
 
     def finds(self) -> list[list[object]]:

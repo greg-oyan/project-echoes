@@ -99,10 +99,13 @@ The case rests on facts anyone can check:
   twice, Proverbs would be first.
 - Every verse has a first choice, so coming first proves little. Of matches with about this score,
   one in three is a known link or right beside one.
+- A lost gospel, probably of the second century (Papyrus Oxyrhynchus 840), has dogs, pigs, prostitutes
+  and washing in one sentence. In *The Apocryphal New Testament* (1924) M. R. James wrote that it
+  reminded him of 1 Kings 22:38 in the Septuagint. He doesn't mention 2 Peter.
 
 Against it: 2 Peter calls the saying a proverb, and its wording for the dog follows the Hebrew of
-Proverbs 26:11, not the Greek. Ahikar has a washed pig. In Kings it's the prostitutes who wash. Ancient
-writers often paired dogs with pigs.
+Proverbs 26:11, not the Greek. Ahikar has a washed pig. In Kings it's the prostitutes who wash. Dogs and
+pigs were a stock pair, as in Matthew 7:6.
 
 ## Files
 
